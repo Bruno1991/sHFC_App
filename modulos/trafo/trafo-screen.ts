@@ -1,7 +1,7 @@
-import { Activity, CheckCircle2, Copy, Eraser, Gauge, type IconNode, Zap } from 'lucide';
+import { Activity, CheckCircle2, Copy, Eraser, Gauge, Zap } from 'lucide';
 import type { TelaProps } from '../../comum/app-registros';
 import { copiarTexto } from '../../comum/copiar';
-import { btn, BTN_PRIMARY_LG, byId, CALLOUT, gradeBotoes, h, icon, inputAttrs, marcarFaltando } from '../../comum/dom';
+import { btn, BTN_PRIMARY_LG, byId, CALLOUT, gradeBotoes, h, icon, inputAttrs, marcarFaltando, PAINEL, secao } from '../../comum/dom';
 import { showToast } from '../../comum/feedback';
 import { dataHoraBR } from '../../comum/texto';
 import {
@@ -29,7 +29,6 @@ import { camposDe, type Campo, estaVazio, identificacao, invalidos, medicao, typ
 type Situacao = 'ok' | 'atencao' | 'erro';
 const SELO: Record<Situacao, string> = { ok: 'bg-ok text-white', atencao: 'bg-warn text-white', erro: 'bg-rose-600 text-white' };
 const SITUACAO: Record<Classificacao, Situacao> = { ADEQUADA: 'ok', PRECÁRIA: 'atencao', CRÍTICA: 'erro' };
-const PAINEL = 'bg-fg/[0.03] border border-fg/10 rounded-xl';
 
 /** Número grande com legenda; com `situacao`, o valor vai num selo colorido. */
 function kpi(valor: string, legenda: string, situacao?: Situacao, testid?: string): HTMLElement {
@@ -39,15 +38,6 @@ function kpi(valor: string, legenda: string, situacao?: Situacao, testid?: strin
     { class: `${PAINEL} p-3 min-w-0 space-y-1` },
     h('p', { class: 'text-xl font-extrabold leading-tight break-words' }, h('span', { class: `max-w-full ${cls}`, 'data-testid': testid ?? null }, valor)),
     h('p', { class: 'text-xs font-medium text-muted' }, legenda),
-  );
-}
-
-function secao(titulo: string, node: IconNode, ...filhos: (HTMLElement | false | null)[]): HTMLElement {
-  return h(
-    'section',
-    { class: 'card p-5 space-y-4' },
-    h('h2', { class: 'flex items-center gap-2 border-b border-fg/10 pb-3 font-extrabold text-fg text-base' }, icon(node, 'w-5 h-5 text-brand-fg'), titulo),
-    ...filhos,
   );
 }
 

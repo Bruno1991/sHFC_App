@@ -28,7 +28,7 @@ for (const estilo of ESTILOS) {
 
       // Opções marcadas (incluindo Sim/Não/N/A), "Outro" aberto, obrigatórios em vermelho e o aviso na tela.
       for (const [name, value] of [['caso', 'Poste'], ['q0', 'Sim'], ['q1', 'Não'], ['q2', 'N/A'], ['rede_primaria', '__outro']]) {
-        await page.locator('label').filter({ has: page.locator(`input[name="${name}"][value="${value}"]`) }).click();
+        await page.locator(`[data-grupo="${name}"][data-valor="${value}"]`).click();
       }
       await page.locator('details summary').click();
       await page.locator('#btnEnviar').click();

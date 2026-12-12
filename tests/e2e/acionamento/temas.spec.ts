@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 
 /**
  * Referência de estilos de cada tema (claro e escuro), como no Ferracine Prod: cores, bordas, biséis, raios e fontes
- * calculados das peças principais (topo, cartão, escolhas, campo, botões, barra de ações, janela do histórico). Uma
+ * calculados das peças principais (topo, cartão, escolhas, campo, botões, janela do histórico). Uma
  * regra de CSS que perde por especificidade, ou um tema que muda sem querer, muda o arquivo de referência. Sem medidas
  * de tamanho: o resultado é o mesmo no Windows e no Linux.
  * Mudou de propósito? `pnpm test:e2e temas --update-snapshots` e confira a diferença no git.
@@ -67,12 +67,11 @@ for (const estilo of ESTILOS) {
         botaoTopo: '#historico-toggle',
         card: '#app .card',
         tituloCard: '#app .card h2',
-        escolhaMarcada: '.escolha:has(input[value="Poste"])',
-        escolhaLivre: '.escolha:has(input[value="Isolador"])',
+        escolhaMarcada: '[data-valor="Poste"]',
+        escolhaLivre: '[data-valor="Isolador"]',
         campo: '#ocorrencia',
         tirarFoto: '#app button.border-dashed',
         finalizar: '#btn-finalizar',
-        barraAcoes: '.barra-acoes',
         limpar: '#btnLimpar',
         copiar: '#btnCopiar',
         enviar: '#btnEnviar',

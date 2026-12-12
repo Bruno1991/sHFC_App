@@ -1,5 +1,5 @@
 import { Camera, Images, type IconNode } from 'lucide';
-import { btn, h, icon } from './dom';
+import { btn, h, icon, secao } from './dom';
 import { showToast } from './feedback';
 import { type Foto, GRUPO_ATUAL, guardarFoto, listarFotos, removerFoto } from './fotos';
 import { reduzirImagem } from './imagem';
@@ -91,7 +91,7 @@ export function painelFotos(signal: AbortSignal, onFotos: (n: number) => void): 
       void anexar([...(input.files ?? [])]);
       input.value = '';
     });
-    return [h('button', { type: 'button', class: btn('neutral'), onClick: () => input.click() }, icon(node), texto), input];
+    return [h('button', { type: 'button', class: btn('neutral'), onClick: () => input.click() }, icon(node, 'w-5 h-5 shrink-0'), texto), input];
   }
 
   desenhar();
@@ -114,10 +114,9 @@ export function painelFotos(signal: AbortSignal, onFotos: (n: number) => void): 
 
   return {
     blobs: () => fotos.map((f) => f.blob),
-    elemento: h(
-      'section',
-      { class: 'card p-5 space-y-4' },
-      h('h2', { class: 'border-b border-fg/10 pb-3 font-extrabold text-fg text-base' }, 'Fotos'),
+    elemento: secao(
+      'Fotos',
+      Camera,
       h('div', { class: 'grid grid-cols-2 gap-3' }, ...seletor('fotoCamera', Camera, 'Tirar foto', { capture: 'environment' }), ...seletor('fotoGaleria', Images, 'Anexar da galeria', { multiple: true })),
       miniaturas,
       info,

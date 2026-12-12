@@ -10,10 +10,13 @@ const PNG = await sharp({ create: { width: 2400, height: 1200, channels: 3, back
 
 const foto = (nome: string) => ({ name: nome, mimeType: 'image/png', buffer: PNG });
 
-/** As mesmas ações no modelo original e no app: os dois usam os mesmos ids e nomes de campo. */
+/** As mesmas ações no modelo original (caixas dentro do rótulo) e no app (botões de escolha): os ids dos campos são iguais. */
 async function preencher(page: Page): Promise<void> {
-  // Toque no rótulo, como a pessoa faz (a caixa fica dentro dele nos dois).
-  const marcar = (name: string, value: string) => page.locator('label').filter({ has: page.locator(`input[name="${name}"][value="${value}"]`) }).click();
+  const marcar = (name: string, value: string) =>
+    page
+      .locator(`button[data-grupo="${name}"][data-valor="${value}"]`)
+      .or(page.locator('label').filter({ has: page.locator(`input[name="${name}"][value="${value}"]`) }))
+      .click();
   await marcar('caso', 'Poste');
   await marcar('caso', 'Vegetação');
   await marcar('q0', 'Sim');
@@ -64,7 +67,7 @@ test('obrigatórios: marca o que falta, avisa e desmarca ao preencher', async ({
   await page.locator('#equipe').fill('E1');
   await page.locator('#endereco').fill('Rua A');
   // "Outro" sem texto: o que falta passa a ser o campo Outro.
-  await page.locator('label').filter({ has: page.locator('input[name="acesso"][value="__outro"]') }).click();
+  await page.locator('[data-grupo="acesso"][data-valor="__outro"]').click();
   await expect(page.locator('#acesso')).not.toHaveClass(/faltando/);
   await page.locator('#btnEnviar').click();
   await expect(page.locator('#acesso_outro')).toHaveClass(/faltando/);
@@ -84,7 +87,7 @@ test('o preenchido e as fotos continuam depois de fechar e abrir o app', async (
 
   await page.reload();
   await expect(page.locator('#ocorrencia')).toHaveValue(' 2026123 ');
-  await expect(page.locator('input[name="caso"][value="Poste"]')).toBeChecked();
+  await expect(page.locator('[data-grupo="caso"][data-valor="Poste"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#acesso_outro')).toBeVisible();
   await expect(page.locator('#acesso_outro')).toHaveValue('Só de trator');
   await expect(page.locator('#rede_primaria_outro')).toBeHidden();
@@ -117,7 +120,7 @@ test('Limpar pergunta antes, apaga tudo e guarda só o número do WhatsApp', asy
   await page.getByRole('dialog').getByRole('button', { name: 'Limpar', exact: true }).click();
 
   await expect(page.locator('#ocorrencia')).toHaveValue('');
-  await expect(page.locator('input[name="caso"]:checked')).toHaveCount(0);
+  await expect(page.locator('[data-grupo="caso"][aria-pressed="true"]')).toHaveCount(0);
   await expect(page.locator('#acesso_outro')).toBeHidden();
   await expect(page.locator('#fone')).toHaveValue('5569999990000');
   await expect(page.locator('#fotoInfo')).toHaveText('Nenhuma foto anexada.');
@@ -215,4 +218,33 @@ test('rodapé com o dono do app e a versão', async ({ page }) => {
   await page.goto('/m/acionamento/index.html');
   await expect(page.locator('footer')).toContainText('© Ermita App');
   await expect(page.locator('#app-version')).toContainText('Versão 1.');
+});
+
+test('botões como os da Folha e do Trafo: colunas iguais, Transformador sozinho embaixo e nada fixo na tela', async ({ page }) => {
+  await page.goto('/m/acionamento/index.html');
+  const caixa = async (v: string) => (await page.locator(`[data-grupo="caso"][data-valor="${v}"]`).boundingBox())!;
+  const [veg, cond, iso, poste, trafo] = await Promise.all(['Vegetação', 'Condutor', 'Isolador', 'Poste', 'Transformador'].map(caixa));
+  expect(cond!.y).toBe(veg!.y);
+  expect(poste!.y).toBe(iso!.y);
+  expect(iso!.y).toBeGreaterThan(veg!.y);
+  expect(trafo!.y).toBeGreaterThan(iso!.y);
+  expect([iso!.x, trafo!.x]).toEqual([veg!.x, veg!.x]);
+  for (const b of [cond, iso, poste]) expect([b!.width, b!.height]).toEqual([veg!.width, veg!.height]);
+
+  // Só o topo acompanha a rolagem; Limpar, Copiar e Enviar ficam no fim do formulário.
+  const fixos = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => getComputedStyle(e).position === 'fixed').map((e) => e.id));
+  expect(fixos.sort()).toEqual(['modal', 'toast-container']);
+  expect(await page.locator('#f input:is([type="checkbox"], [type="radio"])').count()).toBe(0);
+});
+
+test('tipo de caso: cada toque marca ou desmarca; confirmação: só uma resposta vale', async ({ page }) => {
+  await page.goto('/m/acionamento/index.html');
+  const b = (g: string, v: string) => page.locator(`[data-grupo="${g}"][data-valor="${v}"]`);
+  await b('caso', 'Poste').click();
+  await b('caso', 'Condutor').click();
+  await b('caso', 'Poste').click();
+  await expect(page.locator('[data-grupo="caso"][aria-pressed="true"]')).toHaveText(['Condutor']);
+  await b('q0', 'Sim').click();
+  await b('q0', 'N/A').click();
+  await expect(page.locator('[data-grupo="q0"][aria-pressed="true"]')).toHaveText(['N/A']);
 });

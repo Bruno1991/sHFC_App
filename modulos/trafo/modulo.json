@@ -2,7 +2,7 @@
   "id": "trafo",
   "nome": "Diagnóstico de Transformador",
   "descricao": "Carregamento, equilíbrio de fases, tensão e ajuste de TAP.",
-  "dono": "Ferracine",
+  "dono": "Ermita App",
   "versao": "1.0.0",
   "cascaMin": "1.0.0",
   "ordem": 3

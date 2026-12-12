@@ -18,7 +18,7 @@ test('o topo tem só Histórico, Tema e modo dia/noite, na mesma ordem em todas 
     ['/inicio/index.html', 'Histórico', 'Saile Repo'],
     ['/m/producao/index.html', 'Últimas folhas encerradas', 'Ferracine Prod'],
     ['/m/acionamento/index.html', 'Últimos acionamentos', 'Ermita App'],
-    ['/m/trafo/index.html', 'Últimos diagnósticos', 'Ferracine'],
+    ['/m/trafo/index.html', 'Últimos diagnósticos', 'Ermita App'],
   ]) {
     await page.goto(url!);
     const botoes = page.locator('header button');

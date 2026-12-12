@@ -10,7 +10,7 @@ async function obrigatorios(page: Page, ocorrencia: string): Promise<void> {
   await page.locator('#ocorrencia').fill(ocorrencia);
   await page.locator('#equipe').fill('RO-PVH-07');
   await page.locator('#endereco').fill('Linha 45, km 3');
-  await page.locator('label').filter({ has: page.locator('input[name="acesso"][value="Fácil acesso"]') }).click();
+  await page.locator('[data-grupo="acesso"][data-valor="Fácil acesso"]').click();
 }
 
 const janela = (page: Page) => page.getByRole('dialog');

@@ -178,6 +178,9 @@ export const BTN_LINK = 'inline-flex items-center gap-1.5 min-h-11 text-xs font-
 export const ESCOLHA_ON = 'border-brand bg-brand-600 text-white';
 export const ESCOLHA_OFF = 'border-fg/15 bg-fg/5 text-fg';
 
+/** "Não" marcado: inverso do tema (escuro no claro, claro no escuro), distingue bem do SIM. */
+export const ESCOLHA_NAO = 'border-fg bg-fg text-app shadow-lg';
+
 /** Escolha entre opções (SIM/NÃO, Solo/Dupla): cor de fundo e borda vêm de quem usa, conforme o estado. */
 export const BTN_CHOICE = 'escolha flex items-center justify-center gap-2 rounded-xl border-2 font-extrabold transition-all';
 
@@ -199,6 +202,19 @@ export function pausarToques(): void {
   clearTimeout(retomarToques);
   document.body.style.pointerEvents = 'none';
   retomarToques = setTimeout(() => (document.body.style.pointerEvents = ''), 400);
+}
+
+/** Bloco de resultado ou de texto pronto dentro de um cartão. */
+export const PAINEL = 'bg-fg/[0.03] border border-fg/10 rounded-xl';
+
+/** Cartão com ícone e título: a seção de um formulário ou de um resultado. */
+export function secao(titulo: string, node: IconNode, ...filhos: Children[]): HTMLElement {
+  return h(
+    'section',
+    { class: 'card p-5 space-y-4' },
+    h('h2', { class: 'flex items-center gap-2 border-b border-fg/10 pb-3 font-extrabold text-fg text-base' }, icon(node, 'w-5 h-5 text-brand-fg'), titulo),
+    ...filhos,
+  );
 }
 
 /** Botão do topo (histórico, tema...) no lugar reservado no index.html: o `<span>` com o id já guarda o espaço. */
