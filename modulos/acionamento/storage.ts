@@ -34,8 +34,7 @@ const ACIONAMENTO: Esquema<Acionamento> = {
   identificado: texto,
   servico: texto,
   material: texto,
-  fone: texto,
 };
 
-export const FORMULARIO: Formulario<Acionamento> = { esquema: ACIONAMENTO, vazio: (anterior) => acionamentoVazio(anterior?.fone), estaVazio };
+export const FORMULARIO: Formulario<Acionamento> = { esquema: ACIONAMENTO, vazio: acionamentoVazio, estaVazio };
 export const registros = criarRegistros(STORAGE_KEY, FORMULARIO);

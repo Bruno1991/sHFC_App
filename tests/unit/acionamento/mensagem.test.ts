@@ -36,7 +36,7 @@ const VAZIA = [
 
 function preenchido(): Acionamento {
   return {
-    ...acionamentoVazio('5569999999999'),
+    ...acionamentoVazio(),
     // Marcados fora de ordem: a mensagem segue a ordem da tela.
     casos: ['Poste', 'Vegetação'],
     confirmacoes: ['Sim', 'Não', 'N/A', '', 'Sim'],
@@ -76,9 +76,5 @@ describe('montarMensagem', () => {
   it('"Outro" escolhido sem texto aparece como travessão', () => {
     const m = montarMensagem({ ...acionamentoVazio(), redeSecundaria: { opcao: OUTRO, outro: '   ' } });
     expect(m).toContain('● *Tipo de REDE SECUNDÁRIA:* —\n');
-  });
-
-  it('o número do WhatsApp não entra na mensagem', () => {
-    expect(montarMensagem(preenchido())).not.toContain('5569999999999');
   });
 });

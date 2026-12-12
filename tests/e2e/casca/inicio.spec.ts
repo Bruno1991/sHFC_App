@@ -171,3 +171,28 @@ for (const estilo of ['moderno', 'floresta', 'sol-forte', 'win98', 'xp', 'win10'
     });
   }
 }
+
+test('Acionamento e Trafo: as mesmas ações no fim e a mesma janela ao finalizar', async ({ page }) => {
+  /** Texto (sem o nome do registro), classes e medidas de cada botão. */
+  const botoes = (raiz: string) =>
+    page.locator(raiz).evaluateAll((els) => els.map((b) => ({ texto: b.textContent!.replace(/acionamento|diagnóstico/, 'registro'), classe: b.className, largura: b.clientWidth, altura: b.clientHeight })));
+  const vistos: Record<string, unknown> = {};
+  for (const [id, preencher] of [
+    ['acionamento', async () => {
+      for (const c of ['ocorrencia', 'equipe', 'endereco']) await page.locator(`#${c}`).fill('1');
+      await page.locator('[data-grupo="acesso"][data-valor="Fácil acesso"]').click();
+    }],
+    ['trafo', async () => page.getByLabel('Fase A (A)').fill('10')],
+  ] as const) {
+    await page.goto(`/m/${id}/index.html`);
+    await preencher();
+    const acoes = await botoes('#app > * > div:last-child > button');
+    expect(acoes.map((b) => b.texto)).toEqual(['Finalizar registro', 'Copiar', 'Limpar']);
+    await page.locator('#btn-finalizar').click();
+    await expect(page.getByTestId('registro')).toHaveCount(1);
+    const janela = await botoes('[data-testid="registro"] button');
+    expect(janela.map((b) => b.texto)).toEqual(['Baixar PDF', 'Abrir PDF', 'Compartilhar', 'Editar', 'Excluir']);
+    vistos[id] = { acoes, janela };
+  }
+  expect(vistos.acionamento).toEqual(vistos.trafo);
+});

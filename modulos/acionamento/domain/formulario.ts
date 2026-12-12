@@ -63,13 +63,11 @@ export interface Acionamento {
   identificado: string;
   servico: string;
   material: string;
-  /** Número do WhatsApp de destino; sobrevive ao "Limpar". */
-  fone: string;
 }
 
 const escolhaVazia = (): Escolha => ({ opcao: '', outro: '' });
 
-export function acionamentoVazio(fone = ''): Acionamento {
+export function acionamentoVazio(): Acionamento {
   return {
     casos: [],
     confirmacoes: PERGUNTAS.map(() => ''),
@@ -84,7 +82,6 @@ export function acionamentoVazio(fone = ''): Acionamento {
     identificado: '',
     servico: '',
     material: '',
-    fone,
   };
 }
 
@@ -98,7 +95,7 @@ export function naOrdem(lista: readonly string[], marcados: readonly string[]): 
   return lista.filter((v) => marcados.includes(v));
 }
 
-/** Nada preenchido além do número do WhatsApp (que sobrevive ao "Limpar"). */
+/** Nada preenchido. */
 export function estaVazio(a: Acionamento): boolean {
-  return JSON.stringify(a) === JSON.stringify(acionamentoVazio(a.fone));
+  return JSON.stringify(a) === JSON.stringify(acionamentoVazio());
 }

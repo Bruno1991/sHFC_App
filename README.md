@@ -6,7 +6,7 @@ versão nova do Diagnóstico de Transformador, só ele é baixado (cerca de 0,5 
 | Ferramenta | O que faz | Dono |
 |---|---|---|
 | Folha de Produção | OSs do turno e o Espelho de Campo em PDF | Ferracine Prod |
-| Acionamento de Manutenção | Acionamento com fotos para o WhatsApp e em PDF | Ermita App |
+| Acionamento de Manutenção | Acionamento com fotos em PDF e em texto para copiar | Ermita App |
 | Diagnóstico de Transformador | Carregamento, equilíbrio de fases, tensão e TAP, com PDF | Ermita App |
 
 No topo de toda tela há só três botões: histórico, tema e dia/noite. O histórico guarda o que foi finalizado, com

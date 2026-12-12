@@ -1,5 +1,4 @@
 import { expect, test, type Page } from '@playwright/test';
-import { ponte } from '../ponte';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
@@ -51,13 +50,8 @@ test('a mensagem é idêntica à do formulário original com as mesmas respostas
 });
 
 test('obrigatórios: marca o que falta, avisa e desmarca ao preencher', async ({ page }) => {
-  let abriu = '';
-  await page.exposeFunction('registrarAbertura', (url: string) => (abriu = url));
-  await page.addInitScript(() => {
-    window.open = ((url: string) => (window as unknown as { registrarAbertura: (u: string) => void }).registrarAbertura(url)) as typeof window.open;
-  });
   await page.goto('/m/acionamento/index.html');
-  await page.locator('#btnEnviar').click();
+  await page.locator('#btn-finalizar').click();
   await expect(page.locator('.balao')).toHaveText('Preencha os campos obrigatórios (*)');
   for (const id of ['ocorrencia', 'equipe', 'endereco', 'acesso']) await expect(page.locator(`#${id}`)).toHaveClass(/faltando/);
   await expect(page.locator('#ocorrencia')).toHaveAttribute('aria-invalid', 'true');
@@ -69,14 +63,13 @@ test('obrigatórios: marca o que falta, avisa e desmarca ao preencher', async ({
   // "Outro" sem texto: o que falta passa a ser o campo Outro.
   await page.locator('[data-grupo="acesso"][data-valor="__outro"]').click();
   await expect(page.locator('#acesso')).not.toHaveClass(/faltando/);
-  await page.locator('#btnEnviar').click();
+  await page.locator('#btn-finalizar').click();
   await expect(page.locator('#acesso_outro')).toHaveClass(/faltando/);
-  expect(abriu).toBe('');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
 
   await page.locator('#acesso_outro').fill('Barco');
-  await page.locator('#fone').fill('+55 (69) 99999-0000');
-  await page.locator('#btnEnviar').click();
-  await expect.poll(() => abriu).toMatch(/^https:\/\/wa\.me\/5569999990000\?text=\*ACIONAMENTO/);
+  await page.locator('#btn-finalizar').click();
+  await expect(page.getByRole('dialog')).toContainText('Acionamento finalizado');
 });
 
 test('o preenchido e as fotos continuam depois de fechar e abrir o app', async ({ page }) => {
@@ -107,14 +100,13 @@ test('o preenchido e as fotos continuam depois de fechar e abrir o app', async (
   await expect(page.locator('#fotoInfo')).toHaveText('1 foto(s) anexada(s).');
 });
 
-test('Limpar pergunta antes, apaga tudo e guarda só o número do WhatsApp', async ({ page }) => {
+test('Limpar pergunta antes, apaga tudo', async ({ page }) => {
   await page.goto('/m/acionamento/index.html');
   await preencher(page);
-  await page.locator('#fone').fill('5569999990000');
   await page.locator('#fotoCamera').setInputFiles([foto('c.png')]);
   await expect(page.locator('#fotoInfo')).toHaveText('1 foto(s) anexada(s).');
 
-  await page.locator('#btnLimpar').click();
+  await page.locator('#btn-limpar').click();
   await expect(page.getByRole('dialog')).toContainText('Limpar todas as respostas e fotos?');
   await expect(page.getByRole('button', { name: 'Cancelar' })).toBeFocused(); // Enter por engano não apaga
   await page.getByRole('dialog').getByRole('button', { name: 'Limpar', exact: true }).click();
@@ -122,11 +114,9 @@ test('Limpar pergunta antes, apaga tudo e guarda só o número do WhatsApp', asy
   await expect(page.locator('#ocorrencia')).toHaveValue('');
   await expect(page.locator('[data-grupo="caso"][aria-pressed="true"]')).toHaveCount(0);
   await expect(page.locator('#acesso_outro')).toBeHidden();
-  await expect(page.locator('#fone')).toHaveValue('5569999990000');
   await expect(page.locator('#fotoInfo')).toHaveText('Nenhuma foto anexada.');
   await page.reload();
   await expect(page.locator('#equipe')).toHaveValue('');
-  await expect(page.locator('#fone')).toHaveValue('5569999990000');
   await expect(page.locator('#fotoInfo')).toHaveText('Nenhuma foto anexada.');
 });
 
@@ -134,69 +124,18 @@ test('Copiar põe a mensagem na área de transferência', async ({ page, context
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/m/acionamento/index.html');
   await preencher(page);
-  await page.locator('#btnCopiar').click();
-  await expect(page.locator('.balao')).toHaveText('Texto copiado!');
+  await page.locator('#btn-copiar').click();
+  await expect(page.locator('.balao')).toHaveText('Acionamento copiado.');
   // A área de transferência do Windows devolve \r\n; o app copia \n.
   const copiado = await page.evaluate(() => navigator.clipboard.readText().then((t) => t.replace(/\r\n/g, '\n')));
   expect(copiado).toBe(await page.locator('#preview').textContent());
-});
-
-/** Simula o APK: a ponte do Android registra o que recebeu. */
-async function comoApk(page: Page): Promise<void> {
-  await ponte(page);
-  await page.addInitScript(() => {
-    const w = window as unknown as Record<string, unknown>;
-    Object.assign(window.FerramentasAndroid!, {
-      saveFile: () => 'salvo:x.pdf',
-      openFile: () => '',
-      shareFile: () => '',
-      setSystemBars: () => undefined,
-      installUpdate: () => '',
-      abrirWhatsApp: (url: string) => {
-        w.__link = url;
-        return '';
-      },
-      fotoPendente: () => '',
-      enviarFotos: (texto: string, fotos: string) => {
-        w.__fotos = { texto, fotos: JSON.parse(fotos) as string[] };
-        return '';
-      },
-    });
-  });
-}
-
-test('APK sem fotos: abre o WhatsApp pelo Android com o texto pronto', async ({ page }) => {
-  await comoApk(page);
-  await page.goto('/m/acionamento/index.html');
-  await preencher(page);
-  await page.locator('#btnEnviar').click();
-  const link = await page.evaluate(() => (window as unknown as { __link?: string }).__link);
-  expect(link).toBe(`https://wa.me/?text=${encodeURIComponent((await page.locator('#preview').textContent())!)}`);
-});
-
-test('APK com fotos: manda texto e JPEGs ao Android e copia o texto', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await comoApk(page);
-  await page.goto('/m/acionamento/index.html');
-  await preencher(page);
-  await page.locator('#fotoGaleria').setInputFiles([foto('a.png'), foto('b.png')]);
-  await expect(page.locator('#fotoInfo')).toHaveText('2 foto(s) anexada(s).');
-  await page.locator('#btnEnviar').click();
-  await expect(page.locator('.balao')).toContainText('O texto também foi copiado.');
-
-  const enviado = await page.evaluate(() => (window as unknown as { __fotos?: { texto: string; fotos: string[] } }).__fotos);
-  const mensagem = await page.locator('#preview').textContent();
-  expect(enviado?.texto).toBe(mensagem);
-  expect(enviado?.fotos).toHaveLength(2);
-  for (const b64 of enviado!.fotos) expect(b64.startsWith('/9j/')).toBe(true); // JPEG em base64, sem prefixo data:
-  expect(await page.evaluate(() => navigator.clipboard.readText().then((t) => t.replace(/\r\n/g, '\n')))).toBe(mensagem);
 });
 
 test('voltar do Android fecha a janela aberta antes de sair', async ({ page }) => {
   await page.goto('/m/acionamento/index.html');
   await expect(page.locator('#ocorrencia')).toBeVisible(); // o app monta depois de ler o espelho do IndexedDB
   expect(await page.evaluate(() => window.ferramentasBack?.())).toBe(false);
-  await page.locator('#btnLimpar').click();
+  await page.locator('#btn-limpar').click();
   await expect(page.getByRole('dialog')).toBeVisible();
   expect(await page.evaluate(() => window.ferramentasBack?.())).toBe(true);
   await expect(page.getByRole('dialog')).toHaveCount(0);

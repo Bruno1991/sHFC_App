@@ -1,4 +1,4 @@
-import { Cable, CheckCircle2, ChevronDown, CircleCheck, CircleMinus, CircleX, ClipboardList, Copy, Eraser, type IconNode, ListChecks, Send, TriangleAlert, Wrench } from 'lucide';
+import { Cable, ChevronDown, CircleCheck, CircleMinus, CircleX, ClipboardList, FileText, type IconNode, ListChecks, TriangleAlert, Wrench } from 'lucide';
 import { dataHoraBR } from '../../comum/texto';
 import { ocorrenciaLabel } from './domain/format';
 import {
@@ -17,14 +17,14 @@ import {
 } from './domain/formulario';
 import { montarMensagem } from './domain/mensagem';
 import { camposFaltando } from './domain/validacao';
+import { acoesFormulario } from '../../comum/acoes';
 import type { TelaProps } from '../../comum/app-registros';
 import { copiarTexto } from '../../comum/copiar';
-import { btn, BTN_CHOICE, BTN_LINK, BTN_PRIMARY_LG, byId, CALLOUT, ESCOLHA_NAO, ESCOLHA_OFF, ESCOLHA_ON, gradeBotoes, h, icon, marcarFaltando, PAINEL, secao } from '../../comum/dom';
+import { BTN_CHOICE, BTN_LINK, byId, CALLOUT, ESCOLHA_NAO, ESCOLHA_OFF, ESCOLHA_ON, gradeBotoes, h, icon, marcarFaltando, PAINEL, secao } from '../../comum/dom';
 import { showToast } from '../../comum/feedback';
-import { enviar } from './whatsapp';
 
 type ChaveEscolha = 'acesso' | 'redePrimaria' | 'redeSecundaria' | 'bitola';
-type ChaveTexto = 'ocorrencia' | 'equipe' | 'endereco' | 'identificado' | 'servico' | 'material' | 'fone';
+type ChaveTexto = 'ocorrencia' | 'equipe' | 'endereco' | 'identificado' | 'servico' | 'material';
 type ChaveLista = 'casos' | 'comunicacao';
 
 /** Uma opção de um grupo: o botão de escolha da Folha (SIM/NÃO, Solo/Dupla). */
@@ -204,33 +204,6 @@ export function acionamentoScreen(p: TelaProps<Acionamento>): HTMLElement {
     return false;
   }
 
-  const enviarBtn = h(
-    'button',
-    {
-      type: 'button',
-      id: 'btnEnviar',
-      class: BTN_PRIMARY_LG,
-      onClick: () => {
-        if (validar()) void enviar(a, p.fotos.blobs(), enviarBtn);
-      },
-    },
-    iconeWhatsApp(),
-    'Enviar WhatsApp',
-  );
-  const finalizar = h(
-    'button',
-    {
-      type: 'button',
-      id: 'btn-finalizar',
-      class: `${btn('accent', 'lg')} shadow-lg shadow-accent/20`,
-      onClick: () => {
-        if (validar()) p.onFinalizar();
-      },
-    },
-    icon(CheckCircle2, 'w-5 h-5'),
-    'Finalizar acionamento',
-  );
-
   // --- Formulário ----------------------------------------------------------------------------------------------
 
   const form = h(
@@ -272,42 +245,21 @@ export function acionamentoScreen(p: TelaProps<Acionamento>): HTMLElement {
       campo('O que é pra ser feito (SERVIÇO)', texto('servico', {}, true)),
       campo('Material necessário', texto('material', {}, true)),
     ),
-    p.fotos.elemento,
     secao(
-      'Envio',
-      Send,
-      campo(
-        'Número do WhatsApp de destino (opcional)',
-        texto('fone', { type: 'tel', inputmode: 'numeric', placeholder: 'Ex.: 5592999999999', 'aria-describedby': 'fone-dica' }),
-        h('p', { class: DICA, id: 'fone-dica' }, 'Com DDI 55 + DDD + número. Deixe vazio para escolher o contato ou grupo no WhatsApp. O número fica salvo neste aparelho.'),
-      ),
-      h('details', { class: 'group' }, h('summary', { class: `${BTN_LINK} cursor-pointer` }, icon(ChevronDown, 'w-4 h-4 group-open:rotate-180'), 'Ver prévia da mensagem'), previa),
+      'Texto do acionamento',
+      FileText,
+      h('details', { class: 'group' }, h('summary', { class: `${BTN_LINK} cursor-pointer` }, icon(ChevronDown, 'w-4 h-4 group-open:rotate-180'), 'Ver o texto que o Copiar leva'), previa),
     ),
-    gradeBotoes(
-      [
-        finalizar,
-        enviarBtn,
-        h('button', { type: 'button', id: 'btnCopiar', class: btn('primary', 'lg'), onClick: () => void copiarTexto(montarMensagem(a), 'Texto copiado!') }, icon(Copy, 'w-5 h-5'), 'Copiar'),
-        h('button', { type: 'button', id: 'btnLimpar', class: btn('perigo', 'lg'), onClick: p.onLimpar }, icon(Eraser, 'w-5 h-5'), 'Limpar'),
-      ],
-      new Set<HTMLElement>([finalizar, enviarBtn]),
-    ),
+    p.fotos.elemento,
+    acoesFormulario({
+      finalizar: 'Finalizar acionamento',
+      validar,
+      onFinalizar: p.onFinalizar,
+      onCopiar: () => void copiarTexto(montarMensagem(a), 'Acionamento copiado.'),
+      onLimpar: p.onLimpar,
+    }),
   );
 
   atualizar();
   return form;
-}
-
-/** Ícone do WhatsApp do modelo original (desenho estático, nenhum dado do usuário). */
-function iconeWhatsApp(): SVGElement {
-  const ns = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(ns, 'svg');
-  for (const [k, v] of Object.entries({ width: '20', height: '20', viewBox: '0 0 24 24', fill: 'currentColor', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
-  const path = document.createElementNS(ns, 'path');
-  path.setAttribute(
-    'd',
-    'M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.1-1.2l-.5-.3z',
-  );
-  svg.append(path);
-  return svg;
 }

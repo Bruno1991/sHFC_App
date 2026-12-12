@@ -72,9 +72,8 @@ for (const estilo of ESTILOS) {
         campo: '#ocorrencia',
         tirarFoto: '#app button.border-dashed',
         finalizar: '#btn-finalizar',
-        limpar: '#btnLimpar',
-        copiar: '#btnCopiar',
-        enviar: '#btnEnviar',
+        limpar: '#btn-limpar',
+        copiar: '#btn-copiar',
         rodape: 'footer',
       });
       await page.locator('#historico-toggle').click();

@@ -1,7 +1,8 @@
-import { Activity, CheckCircle2, Copy, Eraser, Gauge, Zap } from 'lucide';
+import { Activity, Gauge, Zap } from 'lucide';
+import { acoesFormulario } from '../../comum/acoes';
 import type { TelaProps } from '../../comum/app-registros';
 import { copiarTexto } from '../../comum/copiar';
-import { btn, BTN_PRIMARY_LG, byId, CALLOUT, gradeBotoes, h, icon, inputAttrs, marcarFaltando, PAINEL, secao } from '../../comum/dom';
+import { BTN_PRIMARY_LG, byId, CALLOUT, h, icon, inputAttrs, marcarFaltando, PAINEL, secao } from '../../comum/dom';
 import { showToast } from '../../comum/feedback';
 import { dataHoraBR } from '../../comum/texto';
 import {
@@ -208,17 +209,10 @@ export function trafoScreen(p: TelaProps<Medicoes>): HTMLElement {
   }
 
   function copiar(): void {
-    if (!calcular()) return;
+    calcular();
     const m = medicao(d);
     void copiarTexto(textoDiagnostico(m, diagnosticar(m)), 'Diagnóstico copiado.');
   }
-
-  const finalizar = h(
-    'button',
-    { type: 'button', id: 'btn-finalizar', class: `${btn('accent', 'lg')} shadow-lg shadow-accent/20`, onClick: () => { if (validar()) p.onFinalizar(); } },
-    icon(CheckCircle2, 'w-5 h-5'),
-    'Finalizar diagnóstico',
-  );
 
   desenharKvas();
   desenharCampos();
@@ -248,13 +242,6 @@ export function trafoScreen(p: TelaProps<Medicoes>): HTMLElement {
     ),
     resultado,
     p.fotos.elemento,
-    gradeBotoes(
-      [
-        finalizar,
-        h('button', { type: 'button', id: 'btn-copiar-diagnostico', class: btn('primary', 'lg'), onClick: copiar }, icon(Copy, 'w-5 h-5'), 'Copiar'),
-        h('button', { type: 'button', id: 'btn-limpar-trafo', class: btn('perigo', 'lg'), onClick: p.onLimpar }, icon(Eraser, 'w-5 h-5'), 'Limpar'),
-      ],
-      new Set([finalizar]),
-    ),
+    acoesFormulario({ finalizar: 'Finalizar diagnóstico', validar, onFinalizar: p.onFinalizar, onCopiar: copiar, onLimpar: p.onLimpar }),
   );
 }

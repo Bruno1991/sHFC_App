@@ -179,22 +179,6 @@
    "outlineStyle": "none",
    "textShadow": "none"
   },
-  "enviar": {
-   "color": "rgb(0, 0, 0)",
-   "backgroundColor": "rgba(0, 0, 0, 0)",
-   "backgroundImage": "linear-gradient(rgb(255, 255, 255) 0%, rgb(240, 240, 234) 100%)",
-   "borderTopColor": "rgb(0, 60, 116)",
-   "borderTopWidth": "1px",
-   "borderTopStyle": "solid",
-   "borderBottomColor": "rgb(0, 60, 116)",
-   "borderBottomWidth": "1px",
-   "borderTopLeftRadius": "4px",
-   "boxShadow": "rgba(111, 152, 207, 0.7) 0px 0px 0px 2px inset",
-   "fontFamily": "Tahoma, \"PT Sans\", \"Trebuchet MS\", Arial, ui-sans-serif, sans-serif",
-   "fontWeight": "700",
-   "outlineStyle": "none",
-   "textShadow": "none"
-  },
   "rodape": {
    "color": "rgb(0, 0, 0)",
    "backgroundColor": "rgb(236, 233, 216)",

@@ -11,7 +11,6 @@ const MAX_FOTOS = 30;
 export interface PainelFotos {
   /** Cartão "Fotos" para a tela pôr onde quiser. */
   elemento: HTMLElement;
-  blobs: () => Blob[];
 }
 
 interface FotoNaTela extends Foto {
@@ -113,7 +112,6 @@ export function painelFotos(signal: AbortSignal, onFotos: (n: number) => void): 
   });
 
   return {
-    blobs: () => fotos.map((f) => f.blob),
     elemento: secao(
       'Fotos',
       Camera,

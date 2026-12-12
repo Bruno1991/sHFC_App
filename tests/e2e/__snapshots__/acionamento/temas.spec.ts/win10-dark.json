@@ -179,22 +179,6 @@
    "outlineStyle": "none",
    "textShadow": "none"
   },
-  "enviar": {
-   "color": "rgb(255, 255, 255)",
-   "backgroundColor": "rgb(0, 119, 214)",
-   "backgroundImage": "none",
-   "borderTopColor": "rgba(0, 0, 0, 0)",
-   "borderTopWidth": "2px",
-   "borderTopStyle": "solid",
-   "borderBottomColor": "rgba(0, 0, 0, 0)",
-   "borderBottomWidth": "2px",
-   "borderTopLeftRadius": "0px",
-   "boxShadow": "none",
-   "fontFamily": "\"Segoe UI\", Selawik, system-ui, ui-sans-serif, sans-serif",
-   "fontWeight": "400",
-   "outlineStyle": "none",
-   "textShadow": "none"
-  },
   "rodape": {
    "color": "rgb(153, 153, 153)",
    "backgroundColor": "rgba(0, 0, 0, 0)",

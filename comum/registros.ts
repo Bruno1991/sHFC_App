@@ -35,7 +35,7 @@ export interface Estado<D> {
 /** O formulário de um módulo. */
 export interface Formulario<D> {
   esquema: Esquema<D>;
-  /** Em branco; `anterior` = o que saiu agora (para o que sobrevive ao Limpar, como o número do WhatsApp). */
+  /** Em branco; `anterior` = o que saiu agora (para o que sobrevive ao Limpar). */
   vazio: (anterior?: D) => D;
   estaVazio: (d: D) => boolean;
 }

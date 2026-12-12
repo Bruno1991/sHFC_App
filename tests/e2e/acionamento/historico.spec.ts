@@ -16,14 +16,13 @@ async function obrigatorios(page: Page, ocorrencia: string): Promise<void> {
 const janela = (page: Page) => page.getByRole('dialog');
 const registros = (page: Page) => janela(page).getByTestId('registro');
 
-test('Finalizar: confere os obrigatórios, guarda no histórico e o formulário volta em branco (com o número)', async ({ page }) => {
+test('Finalizar: confere os obrigatórios, guarda no histórico e o formulário volta em branco', async ({ page }) => {
   await page.goto('/m/acionamento/index.html');
   await page.locator('#btn-finalizar').click();
   await expect(page.locator('.balao')).toHaveText('Preencha os campos obrigatórios (*)');
   await expect(janela(page)).toHaveCount(0);
 
   await obrigatorios(page, '1200008');
-  await page.locator('#fone').fill('5569999990000');
   await page.locator('#fotoGaleria').setInputFiles([{ name: 'a.jpg', mimeType: 'image/jpeg', buffer: JPG }]);
   await expect(page.locator('#fotoInfo')).toHaveText('1 foto(s) anexada(s).');
   await page.locator('#btn-finalizar').click();
@@ -42,7 +41,6 @@ test('Finalizar: confere os obrigatórios, guarda no histórico e o formulário 
 
   await page.getByRole('button', { name: 'Fechar' }).last().click();
   await expect(page.locator('#ocorrencia')).toHaveValue('');
-  await expect(page.locator('#fone')).toHaveValue('5569999990000');
   await expect(page.locator('#fotoInfo')).toHaveText('Nenhuma foto anexada.');
 
   // Continua depois de fechar e abrir o app.
@@ -76,7 +74,7 @@ test('Editar: volta ao formulário com as fotos; Limpar descarta a correção e 
 
   // Limpar durante a correção: o original volta ao histórico como estava.
   await page.locator('#ocorrencia').fill('999');
-  await page.locator('#btnLimpar').click();
+  await page.locator('#btn-limpar').click();
   await page.getByRole('button', { name: 'Descartar correção' }).click();
   await expect(page.locator('#ocorrencia')).toHaveValue('');
   await page.getByRole('button', { name: 'Últimos acionamentos' }).click();
@@ -86,6 +84,7 @@ test('Editar: volta ao formulário com as fotos; Limpar descarta a correção e 
   // Editar de novo e finalizar: o corrigido fica no lugar do original, com a foto.
   await registros(page).getByRole('button', { name: 'Editar' }).click();
   await page.getByRole('button', { name: 'Editar acionamento' }).click();
+  await expect(page.locator('#ocorrencia')).toHaveValue('111'); // o formulário volta depois de copiar as fotos
   await page.locator('#ocorrencia').fill('222');
   await page.locator('#btn-finalizar').click();
   await expect(registros(page)).toHaveCount(1);

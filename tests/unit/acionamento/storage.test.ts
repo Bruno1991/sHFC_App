@@ -14,7 +14,7 @@ function memoria(inicial: Record<string, string> = {}): KeyValueStore & { dados:
   return { dados, getItem: (k) => dados.get(k) ?? null, setItem: (k, v) => void dados.set(k, v) };
 }
 
-const preenchido = (ocorrencia: string): Acionamento => ({ ...acionamentoVazio('5569'), ocorrencia, equipe: 'E1', endereco: 'Rua', acesso: { opcao: 'Fácil acesso', outro: '' } });
+const preenchido = (ocorrencia: string): Acionamento => ({ ...acionamentoVazio(), ocorrencia, equipe: 'E1', endereco: 'Rua', acesso: { opcao: 'Fácil acesso', outro: '' } });
 
 function registro(id: string, finalizadoEm: string): Registro {
   return { id, dados: preenchido(id), finalizadoEm, baixadaEm: '', fotos: 0 };
@@ -26,7 +26,7 @@ describe('gravação do estado', () => {
     const d: AppData = {
       ...emptyData(),
       rascunho: {
-        ...acionamentoVazio('5569'),
+        ...acionamentoVazio(),
         casos: ['Condutor', 'Poste'],
         confirmacoes: ['Sim', '', 'N/A', 'Não', ''],
         ocorrencia: '9',
@@ -109,11 +109,11 @@ describe('fotos de um estado que esta versão não entende', () => {
 });
 
 describe('finalizar, editar e limpar', () => {
-  it('finalizar: vai para o topo do histórico e o formulário volta vazio com o número do WhatsApp', () => {
+  it('finalizar: vai para o topo do histórico e o formulário volta vazio', () => {
     const d = { ...emptyData(), rascunho: preenchido('1') };
     expect(finalizarDados(d, 'n1', '2026-12-11T08:00:00.000Z', 2)).toEqual([]);
     expect(d.historico).toEqual([{ id: 'n1', dados: preenchido('1'), finalizadoEm: '2026-12-11T08:00:00.000Z', baixadaEm: '', fotos: 2 }]);
-    expect(d.rascunho).toEqual(acionamentoVazio('5569'));
+    expect(d.rascunho).toEqual(acionamentoVazio());
     expect(estaVazio(d.rascunho)).toBe(true);
   });
 
@@ -148,6 +148,6 @@ describe('finalizar, editar e limpar', () => {
     expect(d.historico.map((x) => x.id)).toEqual(['novo', 'meio', 'velho']);
     expect(d.historico[1]).toEqual(r);
     expect(d.reaberta).toBeNull();
-    expect(d.rascunho).toEqual(acionamentoVazio('5569'));
+    expect(d.rascunho).toEqual(acionamentoVazio());
   });
 });

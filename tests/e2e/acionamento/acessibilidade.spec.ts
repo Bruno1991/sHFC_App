@@ -31,7 +31,7 @@ for (const estilo of ESTILOS) {
         await page.locator(`[data-grupo="${name}"][data-valor="${value}"]`).click();
       }
       await page.locator('details summary').click();
-      await page.locator('#btnEnviar').click();
+      await page.locator('#btn-finalizar').click();
       await expect(page.locator('.balao')).toBeVisible();
       const achadas = await violacoes('formulário');
 

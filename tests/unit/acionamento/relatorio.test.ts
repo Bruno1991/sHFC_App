@@ -6,7 +6,7 @@ import { linhasRelatorio, nomeArquivoPdf, rodapeRelatorio } from '../../../modul
 /** O exemplo do modelo (design/exemplo_Acionamento_de_Manutencao_dd-mm-aaaa.pdf), com "Outro" no acesso e na bitola. */
 function exemplo(): Acionamento {
   return {
-    ...acionamentoVazio('5569999999999'),
+    ...acionamentoVazio(),
     casos: ['Transformador'],
     confirmacoes: ['Não', 'Não', 'Sim', 'Sim', 'Sim'],
     ocorrencia: ' 1200008 ',

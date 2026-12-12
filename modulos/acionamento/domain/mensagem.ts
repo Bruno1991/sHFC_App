@@ -4,7 +4,7 @@ import { CASOS, COMUNICACOES, naOrdem, PERGUNTAS, valorEscolha, type Acionamento
 const ou = (x: string): string => x || '—';
 
 /**
- * Texto enviado ao WhatsApp (negrito com *...*), idêntico ao do modelo original: mesma ordem, rótulos, marcadores
+ * Texto que o Copiar leva, com a formatação do WhatsApp (negrito com *...*), idêntico ao do modelo original: mesma ordem, rótulos, marcadores
  * e quebras de linha. Textos digitados vão sem espaços nas pontas.
  */
 export function montarMensagem(a: Acionamento): string {

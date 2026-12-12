@@ -36,8 +36,9 @@ catálogo de `http://127.0.0.1:8787`. Use `pacote.mjs <id> --teste`, sirva `rele
 - **Topo de toda página: só histórico, tema e dia/noite, nessa ordem, sem logo nem título.** O logo da Energisa sai só
   nos PDFs. Botão novo vai na tela, nunca no topo (há teste).
 - **Botões, escolhas, cartões e rótulos são só os de `comum/dom.ts`** (`btn`, `BTN_CHOICE`, `gradeBotoes`, `secao`), em
-  todos os módulos: sem caixa nativa, pílula nem estilo próprio do módulo. As ações ficam no fim do formulário, nunca
-  fixas na tela (há teste).
+  todos os módulos: sem caixa nativa, pílula nem estilo próprio do módulo. As ações são as de
+  `comum/acoes.ts` (Finalizar, Copiar, Limpar) no fim do formulário, nunca fixas; Finalizar abre a janela do histórico com
+  Baixar, Abrir, Compartilhar, Editar e Excluir (há teste comparando os módulos).
 - Cada módulo leva no pacote a própria cópia de `comum/`. Mudou `comum/`, os módulos só recebem quando cada um ganhar
   versão nova.
 - A ponte é contrato com módulos de versões diferentes: método existente não muda nem sai; método novo exige subir a
