@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { acionamentoVazio, estaVazio, OUTRO, type Acionamento } from '../../../modulos/acionamento/domain/formulario';
 import type { KeyValueStore } from '../../../comum/armazem';
-import { type Estado, HISTORICO_KEPT, reabrirDados, type Registro as RegistroDe, saiAoFinalizar } from '../../../comum/registros';
+import { type Estado, HISTORICO_KEPT, idsGravados, reabrirDados, type Registro as RegistroDe, saiAoFinalizar } from '../../../comum/registros';
 import { registros, STORAGE_KEY } from '../../../modulos/acionamento/storage';
 
 const { emptyData, finalizarDados, lerSeq, limparDados, loadData, saveData } = registros;
@@ -97,6 +97,14 @@ describe('gravação do estado', () => {
       },
     };
     expect(saveData(cheio, emptyData())).toBe(false);
+  });
+});
+
+describe('fotos de um estado que esta versão não entende', () => {
+  it('os ids citados continuam conhecidos (as fotos não são apagadas na abertura)', () => {
+    const futuro = JSON.stringify({ versao: 2, historico: [{ id: 'a-1', dados: {} }], reaberta: { id: 'b-2' } });
+    expect(loadData(memoria({ [STORAGE_KEY]: futuro }))).toEqual(emptyData());
+    expect(idsGravados(futuro, null, undefined)).toEqual(['a-1', 'b-2']);
   });
 });
 

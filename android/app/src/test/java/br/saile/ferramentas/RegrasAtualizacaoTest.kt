@@ -30,6 +30,7 @@ class RegrasAtualizacaoTest {
     @Test
     fun `motivo em portugues`() {
         assertEquals("sem internet ou sinal fraco", RegrasAtualizacao.motivo(UnknownHostException("Unable to resolve host")))
+        assertEquals("a conexão caiu ou falta espaço no celular", RegrasAtualizacao.motivo(java.io.IOException("ENOSPC")))
         assertEquals("o download veio incompleto", RegrasAtualizacao.motivo(IllegalStateException("o download veio incompleto")))
     }
 }

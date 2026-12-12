@@ -32,7 +32,8 @@ export interface Estado {
   modulos: EstadoModulo[];
 }
 
-type Andamento =
+/** Detalhe de ATUALIZACAO_EVENT (Updater.kt). */
+export type Andamento =
   | { tipo: 'procura'; ok: boolean; erro?: string }
   | { tipo: 'modulo'; id: string; ok: boolean; erro?: string }
   | { tipo: 'casca'; status: 'permission' | 'installing' | 'error'; erro?: string };
@@ -52,7 +53,8 @@ const INTERVALO_MS = 60 * 60 * 1000;
 
 function consultouHaPouco(): boolean {
   try {
-    return Date.now() - (Number(localStorage.getItem(CONSULTA_KEY)) || 0) < INTERVALO_MS;
+    const passou = Date.now() - (Number(localStorage.getItem(CONSULTA_KEY)) || 0);
+    return passou >= 0 && passou < INTERVALO_MS; // negativo: o relógio do celular esteve adiantado
   } catch {
     return false;
   }
@@ -82,6 +84,7 @@ export function initUpdates(): void {
   /** O toque em "Procurar atualização" ainda espera a resposta (a automática não mostra mensagem). */
   let manual = false;
 
+  const exigeCasca = () => !ehCasca && !!lerEstado()!.modulos.find((m) => m.id === id)?.exigeCasca;
   const novaDaqui = (): Nova | null => {
     const e = lerEstado()!;
     return ehCasca ? e.casca.nova : (e.modulos.find((m) => m.id === id)?.nova ?? null);
@@ -102,6 +105,7 @@ export function initUpdates(): void {
     banner.className = `${noRodape ? 'max-w-3xl w-full mx-auto pb-3 text-left' : 'max-w-3xl w-full mx-auto px-4 pt-4'} hidden`;
   };
   const fechar = () => {
+    oferecida = '';
     banner.classList.add('hidden');
     banner.replaceChildren();
   };
@@ -118,7 +122,12 @@ export function initUpdates(): void {
     );
     banner.classList.remove('hidden');
   };
-  const oferecer = (nova: Nova) => mostrar(nova, `Nova versão ${nova.versao} disponível (${tamanhoTexto(nova)}).`);
+  /** A versão no aviso aberto ('' = nenhum). */
+  let oferecida = '';
+  const oferecer = (nova: Nova) => {
+    oferecida = nova.versao;
+    mostrar(nova, `Nova versão ${nova.versao} disponível (${tamanhoTexto(nova)}).`);
+  };
 
   function instalar(nova: Nova): void {
     const erro = bridge!.atualizar(id);
@@ -153,11 +162,17 @@ export function initUpdates(): void {
       return;
     }
     const nova = novaDaqui();
-    if (nova && (porToque || banner.classList.contains('hidden'))) {
+    if (nova && (porToque || oferecida !== nova.versao)) {
       posicionar(porToque);
       oferecer(nova);
       if (porToque) banner.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    } else if (!nova && porToque) {
+    } else if (!nova) {
+      fechar(); // o que estava oferecido saiu do catálogo ou passou a exigir a casca nova
+      if (!porToque) return;
+      if (exigeCasca()) {
+        showToast('Há uma versão nova desta ferramenta: atualize antes o Ferramentas de Campo, na tela inicial.', 'info');
+        return;
+      }
       const outras = ehCasca && lerEstado()!.modulos.some((m) => m.nova);
       showToast(outras ? 'Há atualização de ferramentas: toque em "Atualizar" na que quiser.' : `Você já está na versão mais recente (${__MODULO__.versao}).`, outras ? 'info' : 'success');
     }
@@ -166,7 +181,7 @@ export function initUpdates(): void {
   window.addEventListener(ATUALIZACAO_EVENT, (ev) => {
     const a = (ev as CustomEvent<Andamento>).detail;
     if (a.tipo === 'procura') return respostaDaProcura(a);
-    const nova = instalando;
+    const nova = instalando ?? novaDaqui();
     if (!nova || (a.tipo === 'casca') !== ehCasca) return;
     if (a.tipo === 'modulo') {
       if (a.id !== id) return;
@@ -174,14 +189,16 @@ export function initUpdates(): void {
         location.reload(); // já na versão nova; o que está preenchido foi gravado a cada tecla
         return;
       }
-    } else if (a.status === 'permission') {
+    }
+    instalando = null; // baixado: daqui em diante é com o Android (cancelar lá não pode travar o botão aqui)
+    if (a.tipo === 'casca' && a.status === 'permission') {
       mostrar(nova, 'Permita "Instalar apps desconhecidos" para o Ferramentas de Campo e volte para o app: a instalação continua sozinha.');
       return;
-    } else if (a.status === 'installing') {
+    }
+    if (a.tipo === 'casca' && a.status === 'installing') {
       mostrar(nova, `Confirme a instalação da versão ${nova.versao} na janela do Android. Os seus dados continuam no app.`);
       return;
     }
-    instalando = null;
     showToast(a.erro || 'Não foi possível baixar a atualização. Tente de novo.', 'error');
     oferecer(nova);
   });

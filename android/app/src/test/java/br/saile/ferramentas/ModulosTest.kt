@@ -113,6 +113,7 @@ class ModulosTest {
         assertEquals("1.1.0", l.getValue("trafo").getJSONObject("nova").getString("versao"))
         assertTrue(l.getValue("producao").isNull("nova"))
         assertTrue(l.getValue("producao").getBoolean("exigeCasca"))
+        assertNull(modulos().oferta(c.modulos[1])) // nem tocando em Atualizar com a tela antiga
         assertEquals("1.1.0", JSONObject(modulos().json(c)).getJSONObject("casca").getJSONObject("nova").getString("versao"))
     }
 

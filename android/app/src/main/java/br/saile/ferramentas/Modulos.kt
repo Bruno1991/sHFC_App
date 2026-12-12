@@ -149,8 +149,13 @@ class Modulos(private val raiz: File, private val embutidos: Map<String, Embutid
     fun oferta(item: ItemModulo): Pacote? {
         val atual = versao(item.ficha.id)
         val v = item.pacote.versao
-        return item.pacote.takeIf { (atual == null || v > atual) && v != estados[item.ficha.id]?.recusada }
+        val nova = (atual == null || v > atual) && v != estados[item.ficha.id]?.recusada
+        return item.pacote.takeIf { nova && item.cascaMin <= casca }
     }
+
+    /** Há versão nova, mas ela usa o que só uma casca mais nova tem. */
+    @Synchronized
+    fun exigeCasca(item: ItemModulo): Boolean = item.cascaMin > casca && (versao(item.ficha.id)?.let { item.pacote.versao > it } ?: true)
 
     /** `Estado` de comum/update.ts. */
     @Synchronized
@@ -159,13 +164,12 @@ class Modulos(private val raiz: File, private val embutidos: Map<String, Embutid
         val ids = embutidos.keys + estados.filterValues { it.ativa != null }.keys + doCatalogo.keys
         val fichas = ids.mapNotNull { id -> baixada(id) ?: embutidos[id]?.ficha ?: doCatalogo[id]?.ficha }
         val lista = fichas.sortedWith(compareBy(Ficha::ordem, Ficha::nome)).map { f ->
-            val oferta = doCatalogo[f.id]?.let(::oferta)
-            val serve = oferta != null && doCatalogo.getValue(f.id).cascaMin <= casca
+            val item = doCatalogo[f.id]
             JSONObject()
                 .put("id", f.id).put("nome", f.nome).put("descricao", f.descricao).put("dono", f.dono)
                 .put("versao", versao(f.id)?.toString() ?: JSONObject.NULL)
-                .put("nova", if (serve) nova(oferta!!) else JSONObject.NULL)
-                .put("exigeCasca", oferta != null && !serve)
+                .put("nova", item?.let(::oferta)?.let(::nova) ?: JSONObject.NULL)
+                .put("exigeCasca", item != null && exigeCasca(item))
         }
         val novaCasca = catalogo.casca?.takeIf { it.versao > casca }
         return JSONObject()

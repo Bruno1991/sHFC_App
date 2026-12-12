@@ -598,12 +598,6 @@
   border-bottom: none;
   box-shadow: inset 0 -1px var(--w-dk), inset 0 -2px var(--w-shadow), inset 0 1px var(--w-light), inset 0 2px var(--w-hilight);
 }
-[data-estilo='win98'] .barra-app .selo-status {
-  background: var(--w-face);
-  border: none;
-  color: var(--w-face-fg);
-  box-shadow: var(--bisel-painel);
-}
 [data-estilo='win98'] .painel {
   background: var(--w-face);
   border: none;
@@ -758,12 +752,6 @@
 [data-estilo='xp'][data-theme='dark'] .barra-app {
   border-bottom-color: #161d2d;
 }
-[data-estilo='xp'] .barra-app h1 {
-  color: #ffffff;
-  border-color: rgb(255 255 255 / 0.4);
-  font-family: 'Trebuchet MS', 'PT Sans', Tahoma, sans-serif;
-  text-shadow: var(--xp-titulo-sombra);
-}
 [data-estilo='xp']:not([data-theme='dark']) .barra-app {
   /* O ciano do logo some no azul: placa branca. */
   & img {
@@ -786,12 +774,6 @@
   & .btn-moldura:focus-visible {
     outline-color: #ffffff;
   }
-}
-[data-estilo='xp'] .barra-app .selo-status {
-  background: var(--xp-face);
-  border: 1px solid #aca899;
-  border-radius: 3px;
-  color: var(--fg);
 }
 /* Blocos: a página das abas. */
 [data-estilo='xp'] .card {
@@ -1104,11 +1086,6 @@
 [data-estilo='win10'] .barra-app {
   background: var(--w10-pagina);
   border-bottom: 1px solid var(--w10-chrome-medium);
-}
-[data-estilo='win10'] .barra-app .selo-status {
-  background: var(--w10-chrome-medium-low);
-  border: none;
-  color: var(--fg);
 }
 [data-estilo='win10'] :is(.card, .aviso) {
   background: var(--card);

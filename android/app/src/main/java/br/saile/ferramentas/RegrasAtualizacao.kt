@@ -1,6 +1,11 @@
 package br.saile.ferramentas
 
 import java.io.IOException
+import java.net.SocketException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.zip.ZipException
+import javax.net.ssl.SSLException
 
 /** Regras do atualizador sem nada do Android (testadas em src/test): o que o [Updater] aceita baixar e instalar. */
 object RegrasAtualizacao {
@@ -22,7 +27,9 @@ object RegrasAtualizacao {
     /** Motivo em português: as exceções de rede do Java vêm em inglês ("Unable to resolve host..."). */
     fun motivo(e: Exception): String = when (e) {
         is IllegalStateException -> e.message ?: "erro desconhecido" // os error(...) daqui, já em português
-        is IOException -> "sem internet ou sinal fraco"
+        is UnknownHostException, is SocketException, is SocketTimeoutException, is SSLException -> "sem internet ou sinal fraco"
+        is ZipException -> "o arquivo baixado está corrompido"
+        is IOException -> "a conexão caiu ou falta espaço no celular"
         else -> "arquivo inválido (${e.javaClass.simpleName})"
     }
 }

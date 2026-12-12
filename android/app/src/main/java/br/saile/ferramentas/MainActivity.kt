@@ -40,6 +40,10 @@ class MainActivity : ComponentActivity() {
     private lateinit var modulos: Modulos
     private lateinit var updater: Updater
 
+    private val ouvinte: (JSONObject) -> Unit = { detalhe ->
+        webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('ferramentas-atualizacao', { detail: $detalhe }))", null)
+    }
+
     /** Resposta que a página espera do pedido de localização. */
     private var respostaGps: ((Boolean) -> Unit)? = null
 
@@ -81,14 +85,10 @@ class MainActivity : ComponentActivity() {
         // e o espaço das barras é reservado abaixo, no contêiner.
         WindowCompat.setDecorFitsSystemWindows(window, false)
 
-        val embutidos = embutidos()
-        val casca = Versao.ler(BuildConfig.VERSION_NAME.substringBefore('-')) ?: error("versão do APK fora do padrão")
-        modulos = Modulos(File(noBackupFilesDir, "modulos"), embutidos, casca)
-        updater = Updater(this, modulos) { detalhe ->
-            runOnUiThread {
-                webView.evaluateJavascript("window.dispatchEvent(new CustomEvent('ferramentas-atualizacao', { detail: $detalhe }))", null)
-            }
-        }
+        val ferramentas = Ferramentas.de(this)
+        modulos = ferramentas.modulos
+        updater = ferramentas.updater
+        updater.ouvinte = ouvinte
 
         webView = WebView(this).apply {
             settings.javaScriptEnabled = true
@@ -171,20 +171,16 @@ class MainActivity : ComponentActivity() {
         })
     }
 
-    /** Os módulos que vieram no APK (assets/www/m/<id>/modulo.json, gravado por scripts/build.mjs). */
-    private fun embutidos(): Map<String, Embutido> =
-        assets.list("www/m").orEmpty().mapNotNull { id ->
-            val o = JSONObject(assets.open("www/m/$id/modulo.json").bufferedReader().use { it.readText() })
-            val ficha = Ficha.ler(o) ?: return@mapNotNull null
-            Embutido(ficha, Versao.ler(o.optString("versao")) ?: return@mapNotNull null)
-        }.associateBy { it.ficha.id }
-
     /** Arquivo da tela inicial ou da versão que vale do módulo (fora da thread principal); o resto é 404. */
     private fun servir(request: WebResourceRequest): WebResourceResponse {
         val partes = request.url.pathSegments
         val caminho = partes.joinToString("/")
         val doModulo = partes.size >= 3 && partes[0] == "m"
-        if (doModulo && request.isForMainFrame && partes.drop(2) == listOf("index.html")) modulos.abrir(partes[1])
+        if (doModulo && request.isForMainFrame && partes.drop(2) == listOf("index.html")) {
+            modulos.abrir(partes[1])
+            // A única versão dela não abria e foi desfeita: em vez de uma tela em branco, o motivo e a volta ao início.
+            if (modulos.versao(partes[1]) == null) return WebResourceResponse("text/html", "utf-8", FERRAMENTA_REMOVIDA.byteInputStream())
+        }
         val dados = runCatching {
             val baixado = if (doModulo) modulos.arquivo(partes[1], partes.drop(2).joinToString("/")) else null
             baixado?.inputStream() ?: assets.open("www/$caminho")
@@ -227,6 +223,11 @@ class MainActivity : ComponentActivity() {
         pintarIconesDasBarras(window, night)
     }
 
+    override fun onDestroy() {
+        if (updater.ouvinte === ouvinte) updater.ouvinte = null // a tela nova já pode ter assumido
+        super.onDestroy()
+    }
+
     override fun onResume() {
         super.onResume()
         updater.resume() // voltou das configurações com "Instalar apps desconhecidos" liberado
@@ -242,6 +243,10 @@ class MainActivity : ComponentActivity() {
     private companion object {
         const val DOMINIO = "appassets.androidplatform.net"
         const val START_URL = "https://$DOMINIO/inicio/index.html"
+        const val FERRAMENTA_REMOVIDA = "<!doctype html><html lang=pt-BR><meta name=viewport content='width=device-width'>" +
+            "<meta http-equiv=refresh content='4;url=/inicio/index.html'><body style='font:18px sans-serif;padding:24px'>" +
+            "<p>Esta ferramenta não abriu neste celular e foi removida. Uma versão corrigida aparece na tela inicial quando sair.</p>" +
+            "<p><a href='/inicio/index.html'>Voltar ao início</a></p>"
         val PERMISSOES_GPS = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
         val TIPOS = mapOf(
             "html" to "text/html",

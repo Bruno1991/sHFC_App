@@ -57,7 +57,7 @@ export const fasesDe = (c: Classe) => FASES_DO_SISTEMA[CLASSES[c].sistema];
 export const paresDe = (c: Classe) => PARES_DO_SISTEMA[CLASSES[c].sistema];
 
 /** Fator de cada TAP do transformador de distribuição (≈ 4,37%). */
-export const FATOR_TAP = 1.0437;
+const FATOR_TAP = 1.0437;
 
 const arred1 = (n: number) => Math.round(n * 10) / 10;
 

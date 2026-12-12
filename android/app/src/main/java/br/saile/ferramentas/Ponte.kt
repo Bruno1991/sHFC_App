@@ -5,6 +5,7 @@ import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -32,7 +33,7 @@ object FotoPendente {
 }
 
 /** content:// do FileProvider (autoridade do AndroidManifest, pastas em res/xml/file_paths.xml) para outro app ler. */
-fun Activity.shareableUri(file: File): Uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+fun Context.shareableUri(file: File): Uri = FileProvider.getUriForFile(this, "$packageName.files", file)
 
 /**
  * Ponte com o JavaScript (comum/platform.ts, `window.FerramentasAndroid`). Na WebView não há navigator.share, nova aba nem

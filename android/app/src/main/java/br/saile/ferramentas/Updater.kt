@@ -1,10 +1,12 @@
 package br.saile.ferramentas
 
-import android.app.Activity
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInfo
 import android.net.Uri
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Base64
@@ -21,11 +23,25 @@ import kotlin.concurrent.thread
 
 /**
  * Busca o catálogo assinado e baixa o que a pessoa pedir: o pacote de um módulo (trocado na hora, sem instalador) ou
- * a casca (APK, pelo instalador do Android). O andamento vai para a página por [emit] (ATUALIZACAO_EVENT).
+ * a casca (APK, pelo instalador do Android). O andamento vai para a página aberta por [ouvinte] (ATUALIZACAO_EVENT).
+ * Um só por processo ([Ferramentas]): fechar e reabrir o app no meio de um download não perde nem repete nada.
  */
-class Updater(private val activity: Activity, private val modulos: Modulos, private val emit: (JSONObject) -> Unit) {
+class Updater(private val app: Context, private val modulos: Modulos) {
 
-    private val arquivo = File(activity.noBackupFilesDir, "catalogo.json")
+    /** A tela aberta agora (chamado na thread principal). */
+    @Volatile var ouvinte: ((JSONObject) -> Unit)? = null
+
+    private val principal = Handler(Looper.getMainLooper())
+    private fun emit(detalhe: JSONObject) {
+        principal.post { ouvinte?.invoke(detalhe) }
+    }
+
+    private val ocupados: MutableSet<String> = ConcurrentHashMap.newKeySet()
+
+    /** APK baixado e conferido, esperando a permissão "Instalar apps desconhecidos" (Android 8+). */
+    @Volatile private var pendente: File? = null
+
+    private val arquivo = File(app.noBackupFilesDir, "catalogo.json")
 
     /** O da última consulta (conferido de novo ao ler): a novidade aparece mesmo sem sinal. */
     @Volatile private var catalogo = runCatching { abrir(arquivo.readText()) }.getOrDefault(Catalogo.VAZIO)
@@ -48,11 +64,12 @@ class Updater(private val activity: Activity, private val modulos: Modulos, priv
     fun atualizar(id: String): String {
         if (id == CASCA) return atualizarCasca()
         val item = catalogo.modulos.firstOrNull { it.ficha.id == id } ?: return "Não há versão nova desta ferramenta."
+        if (modulos.exigeCasca(item)) return "Atualize antes o Ferramentas de Campo."
         if (!ocupados.add(id)) return ""
         emSegundoPlano(id, { JSONObject().put("tipo", "modulo").put("id", id) }, "Não foi possível atualizar") {
             // Já instalada (por outra tela, com esta página ainda na versão anterior): é só recarregar.
             val oferta = modulos.oferta(item) ?: return@emSegundoPlano
-            val zip = File(File(activity.cacheDir, "modulos").apply { mkdirs() }, "$id.zip")
+            val zip = File(File(app.cacheDir, "modulos").apply { mkdirs() }, "$id.zip")
             try {
                 baixarConferido(oferta, zip)
                 zip.inputStream().use { modulos.instalar(id, oferta.versao, it) }
@@ -86,7 +103,7 @@ class Updater(private val activity: Activity, private val modulos: Modulos, priv
         if (!ocupados.add(CASCA)) return ""
         thread(name = "ferramentas-casca") {
             try {
-                val dir = File(activity.cacheDir, "update").apply { mkdirs() }
+                val dir = File(app.cacheDir, "update").apply { mkdirs() }
                 val apk = File(dir, "FerramentasDeCampo-${pacote.versao}.apk")
                 // Cancelou o instalador ou foi liberar a permissão: o já baixado e conferido é reaproveitado.
                 if (!(apk.isFile && apk.length() == pacote.tamanho)) {
@@ -97,7 +114,7 @@ class Updater(private val activity: Activity, private val modulos: Modulos, priv
                 }
                 runCatching { conferirApk(apk) }.onFailure { apk.delete() }.getOrThrow()
                 pendente = apk
-                activity.runOnUiThread { instalarCasca() }
+                principal.post { instalarCasca() }
             } catch (e: Exception) {
                 emitCasca("error", "Não foi possível baixar a atualização: ${RegrasAtualizacao.motivo(e)}.")
             } finally {
@@ -109,10 +126,10 @@ class Updater(private val activity: Activity, private val modulos: Modulos, priv
 
     /** Recusa antes de abrir o instalador: outro app, arquivo corrompido ou versão que não é mais nova. */
     private fun conferirApk(apk: File) {
-        val pm = activity.packageManager
+        val pm = app.packageManager
         val baixado = pm.getPackageArchiveInfo(apk.path, 0)
-        val instalado = pm.getPackageInfo(activity.packageName, 0)
-        RegrasAtualizacao.recusaApk(baixado?.packageName, baixado?.let(::versionCode) ?: 0, activity.packageName, versionCode(instalado))?.let { error(it) }
+        val instalado = pm.getPackageInfo(app.packageName, 0)
+        RegrasAtualizacao.recusaApk(baixado?.packageName, baixado?.let(::versionCode) ?: 0, app.packageName, versionCode(instalado))?.let { error(it) }
     }
 
     /** Volta das configurações (MainActivity.onResume): com a permissão dada, segue para o instalador. */
@@ -120,23 +137,24 @@ class Updater(private val activity: Activity, private val modulos: Modulos, priv
         if (pendente != null && podeInstalar()) instalarCasca()
     }
 
-    private fun podeInstalar(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || activity.packageManager.canRequestPackageInstalls()
+    private fun podeInstalar(): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || app.packageManager.canRequestPackageInstalls()
 
     private fun instalarCasca() {
         val apk = pendente ?: return
         if (!podeInstalar()) {
             // Android 8+: o usuário libera uma vez "Instalar apps desconhecidos" para este app.
             emitCasca("permission")
-            val settings = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}"))
-            runCatching { activity.startActivity(settings) }
+            val settings = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            runCatching { app.startActivity(settings) }
                 .onFailure { emitCasca("error", "Libere \"Instalar apps desconhecidos\" para o Ferramentas de Campo nas configurações do Android.") }
             return
         }
         pendente = null
         val intent = Intent(Intent.ACTION_VIEW)
-            .setDataAndType(activity.shareableUri(apk), "application/vnd.android.package-archive")
+            .setDataAndType(app.shareableUri(apk), "application/vnd.android.package-archive")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { activity.startActivity(intent) }
+        runCatching { app.startActivity(intent) }
             .onSuccess { emitCasca("installing") }
             .onFailure { emitCasca("error", "Não foi possível abrir o instalador do Android.") }
     }
@@ -187,12 +205,6 @@ class Updater(private val activity: Activity, private val modulos: Modulos, priv
         const val PROCURA = "procura"
 
         fun decode(t: String): ByteArray = Base64.decode(t, Base64.DEFAULT)
-
-        // Estado do processo, não da tela: a MainActivity pode ser recriada no meio de um download.
-        val ocupados: MutableSet<String> = ConcurrentHashMap.newKeySet()
-
-        /** APK baixado e conferido, esperando a permissão "Instalar apps desconhecidos" (Android 8+). */
-        @Volatile var pendente: File? = null
 
         @Suppress("DEPRECATION")
         fun versionCode(info: PackageInfo): Long =

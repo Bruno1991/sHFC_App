@@ -103,6 +103,22 @@ test('dentro da ferramenta: avisa só a versão dela, troca e recarrega com o pr
   await expect(page.locator('#trafo-ia')).toHaveValue('33');
 });
 
+test('ferramenta com versão nova que exige a casca nova: o aviso antigo some e a busca explica', async ({ page }) => {
+  await ponte(page, COM_NOVIDADE);
+  await page.goto('/m/trafo/index.html');
+  await expect(page.locator('#btn-update')).toBeVisible();
+  await page.evaluate(() => {
+    const m = (window as unknown as { estadoAndroid: { modulos: { id: string; nova: unknown; exigeCasca: boolean }[] } }).estadoAndroid.modulos.find((x) => x.id === 'trafo')!;
+    m.nova = null;
+    m.exigeCasca = true;
+  });
+  await evento(page, { tipo: 'procura', ok: true });
+  await expect(page.locator('#btn-update')).toHaveCount(0);
+  await page.locator('#btn-check-update').click();
+  await evento(page, { tipo: 'procura', ok: true });
+  await expect(page.locator('.balao')).toContainText('atualize antes o Ferramentas de Campo');
+});
+
 test('Procurar atualização: responde ao toque; a automática espera uma hora entre consultas', async ({ page }) => {
   await ponte(page);
   await page.goto('/inicio/index.html');
@@ -130,6 +146,11 @@ test('a casca se atualiza pelo instalador do Android, passo a passo', async ({ p
   await expect(page.getByTestId('update-text')).toContainText('Instalar apps desconhecidos');
   await evento(page, { tipo: 'casca', status: 'installing' });
   await expect(page.getByTestId('update-text')).toContainText('Confirme a instalação da versão 1.0.1');
+  // Cancelou no instalador: procurar de novo volta a oferecer, sem dizer que ainda está baixando.
+  await page.locator('#update-banner').getByRole('button', { name: 'Agora não' }).click();
+  await page.locator('#btn-check-update').click();
+  await evento(page, { tipo: 'procura', ok: true });
+  await expect(page.locator('#btn-update')).toBeVisible();
   await evento(page, { tipo: 'casca', status: 'error', erro: 'Arquivo incompleto.' });
   await expect(page.locator('.balao')).toHaveText('Arquivo incompleto.');
   await expect(page.locator('#btn-update')).toBeVisible();

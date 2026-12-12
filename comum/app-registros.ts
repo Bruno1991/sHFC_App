@@ -10,7 +10,7 @@ import { jpegParaPdf } from './imagem';
 import { painelFotos, type PainelFotos } from './painel-fotos';
 import type { FotoPdf } from './pdf-base';
 import { criarPersistencia } from './persistir';
-import { type criarRegistros, type Estado, type Formulario, reabrirDados, type Registro, removerRegistro, saiAoFinalizar } from './registros';
+import { type criarRegistros, type Estado, type Formulario, idsGravados, reabrirDados, type Registro, removerRegistro, saiAoFinalizar } from './registros';
 import { gravarResumo } from './resumo';
 import { prenderVoltar } from './voltar';
 
@@ -60,6 +60,7 @@ export interface Props<D> {
 export function startRegistros<D>(p: Props<D>): void {
   const { registros, textos, store } = p;
   const Nome = textos.nome.charAt(0).toUpperCase() + textos.nome.slice(1);
+  const conhecidos = idsGravados(store.getItem(registros.chave), p.espelho?.json); // antes de loadData, que regrava
   const data: Estado<D> = registros.loadData(store, p.espelho);
   /** Abortado ao redesenhar a tela: o que ela deixou em andamento (anexar fotos) não volta. */
   let tela = new AbortController();
@@ -95,13 +96,15 @@ export function startRegistros<D>(p: Props<D>): void {
   function render(): void {
     tela.abort();
     tela = new AbortController();
+    const { signal } = tela;
     byId('badge-status').textContent = data.reaberta ? `Corrigindo: ${textos.identificacao(data.reaberta.dados)}` : `Novo ${textos.nome}`;
     p.root.replaceChildren(
       p.tela({
         inicial: data.rascunho,
         reaberta: data.reaberta,
-        fotos: painelFotos(tela.signal, (n) => (fotosNoFormulario = n)),
+        fotos: painelFotos(signal, (n) => (fotosNoFormulario = n)),
         onChange: (d) => {
+          if (signal.aborted) return; // já finalizado ou limpo, só falta redesenhar: a tecla não traz o antigo de volta
           data.rascunho = d;
           persist(true);
         },
@@ -266,6 +269,6 @@ export function startRegistros<D>(p: Props<D>): void {
   });
 
   // Fotos de grupos que o estado não conhece (o app morreu no meio de uma ação): ocupam espaço e nunca apareceriam.
-  const grupos = new Set([GRUPO_ATUAL, ...data.historico.map((r) => r.id), ...(data.reaberta ? [data.reaberta.id] : [])]);
+  const grupos = new Set([GRUPO_ATUAL, ...conhecidos, ...data.historico.map((r) => r.id), ...(data.reaberta ? [data.reaberta.id] : [])]);
   void manterSoGrupos(grupos).catch(() => undefined);
 }

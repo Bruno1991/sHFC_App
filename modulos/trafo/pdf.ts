@@ -35,7 +35,7 @@ function linhasTensao(t: AjusteTensao, tipo: 'fase-neutro' | 'fase-fase'): Linha
   ];
 }
 
-export function linhasDiagnostico(dados: Medicoes): Linha[] {
+function linhasDiagnostico(dados: Medicoes): Linha[] {
   const m = medicao(dados);
   const d = diagnosticar(m);
   const c = d.carregamento;

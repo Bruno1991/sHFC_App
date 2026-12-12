@@ -4,7 +4,7 @@ import { closeModal, openModal, showToast } from '../comum/feedback';
 import { iniciar } from '../comum/iniciar';
 import { androidBridge, ATUALIZACAO_EVENT } from '../comum/platform';
 import { lerResumo } from '../comum/resumo';
-import { type EstadoModulo, lerEstado, tamanhoTexto } from '../comum/update';
+import { type Andamento, type EstadoModulo, lerEstado, tamanhoTexto } from '../comum/update';
 import { prenderVoltar } from '../comum/voltar';
 
 /** Tela inicial: um cartão por ferramenta. Cada uma abre, se atualiza e guarda os dados sozinha. */
@@ -103,8 +103,8 @@ function abrirHistorico(): void {
 }
 
 window.addEventListener(ATUALIZACAO_EVENT, (ev) => {
-  const a = (ev as CustomEvent<{ tipo: string; id?: string; ok?: boolean; erro?: string }>).detail;
-  if (a.tipo === 'modulo' && a.id) {
+  const a = (ev as CustomEvent<Andamento>).detail;
+  if (a.tipo === 'modulo') {
     baixando.delete(a.id);
     const nome = modulos().find((m) => m.id === a.id)?.nome ?? a.id;
     showToast(a.ok ? `${nome}: pronto, já na versão nova.` : a.erro || `Não foi possível atualizar: ${nome}.`, a.ok ? 'success' : 'error');

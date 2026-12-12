@@ -62,6 +62,7 @@ export function criarRegistros<D>(chave: string, f: Formulario<D>) {
   return {
     ...criarArmazem<Estado<D>>(chave, (raw) => montar(ESTADO, raw), emptyData),
     emptyData,
+    chave,
 
     /**
      * "Finalizar": o formulário vai para o topo do histórico (PDF ainda não baixado) e volta vazio. Devolve os grupos
@@ -95,6 +96,14 @@ export function reabrirDados<D>(d: Estado<D>, r: Registro<D>): void {
   d.rascunho = r.dados;
   d.historico = removerRegistro(d.historico, r);
   d.reaberta = r;
+}
+
+/**
+ * Os ids citados no estado gravado, mesmo num formato que esta versão não entende (outra versão do módulo pode
+ * entender): as fotos deles não são lixo.
+ */
+export function idsGravados(...jsons: (string | null | undefined)[]): string[] {
+  return jsons.flatMap((json) => [...(json ?? '').matchAll(/"id":"([^"\\]+)"/g)].map((m) => m[1]!));
 }
 
 /** O que sairia do histórico se mais um fosse finalizado agora (para avisar se ainda não foi baixado). */
