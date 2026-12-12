@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- PDF entregue ao leitor de PDF e ao compartilhamento (Ponte.openFile/shareFile). -->
+    <cache-path name="pdf" path="pdf/" />
+    <!-- APK baixado pelo Updater.kt, entregue ao instalador do Android. -->
+    <cache-path name="update" path="update/" />
+    <!-- Fotos entregues ao WhatsApp (Ponte.enviarFotos). -->
+    <cache-path name="envio" path="envio/" />
+    <!-- Foto tirada pelo app de câmera ("Tirar foto", MainActivity). -->
+    <cache-path name="camera" path="camera/" />
+</paths>

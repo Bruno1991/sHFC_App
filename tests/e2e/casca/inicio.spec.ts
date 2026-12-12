@@ -1,0 +1,152 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test, type Page } from '@playwright/test';
+import type { Estado } from '../../../comum/update';
+import { ponte } from '../ponte';
+
+const mod = (id: string, nome: string, extra: Partial<Estado['modulos'][number]> = {}) => ({ id, nome, descricao: 'd', dono: 'x', versao: '1.0.0', nova: null, exigeCasca: false, ...extra });
+const NOVA = { versao: '1.1.0', tamanho: 620_000 };
+const COM_NOVIDADE: Estado = {
+  casca: { versao: '1.0.0', nova: null },
+  modulos: [mod('producao', 'Folha de Produção'), mod('acionamento', 'Acionamento'), mod('trafo', 'Diagnóstico de Transformador', { nova: NOVA }), mod('outra', 'Ferramenta nova', { versao: null, nova: NOVA })],
+};
+
+const chamadas = (page: Page) => page.evaluate(() => (window as unknown as { chamadas: unknown[][] }).chamadas);
+const evento = (page: Page, detail: object) => page.evaluate((d) => window.dispatchEvent(new CustomEvent('ferramentas-atualizacao', { detail: d })), detail);
+
+test('o topo tem só Histórico, Tema e modo dia/noite, na mesma ordem em todas as páginas, e nenhum logo', async ({ page }) => {
+  for (const [url, historico, dono] of [
+    ['/inicio/index.html', 'Histórico', 'Saile Repo'],
+    ['/m/producao/index.html', 'Últimas folhas encerradas', 'Ferracine Prod'],
+    ['/m/acionamento/index.html', 'Últimos acionamentos', 'Ermita App'],
+    ['/m/trafo/index.html', 'Últimos diagnósticos', 'Ferracine'],
+  ]) {
+    await page.goto(url!);
+    const botoes = page.locator('header button');
+    await expect(botoes).toHaveCount(3);
+    await expect(botoes.nth(0)).toHaveAttribute('aria-label', historico!);
+    await expect(botoes.nth(1)).toHaveAttribute('aria-label', 'Escolher o tema');
+    await expect(botoes.nth(2)).toHaveAttribute('id', 'theme-toggle');
+    await expect(page.locator('header img')).toHaveCount(0);
+    await expect(page.locator('footer')).toContainText(`© ${dono}`);
+  }
+});
+
+test('abre cada ferramenta e volta; o tema vale para todas', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('#modulos > li')).toHaveCount(3);
+  await page.locator('#estilo-toggle').click();
+  await page.locator('[data-estilo-opcao="floresta"]').click();
+  for (const id of ['producao', 'acionamento', 'trafo']) {
+    await page.goto('/inicio/index.html');
+    await page.locator(`[data-modulo="${id}"] a`).click();
+    await expect(page).toHaveURL(new RegExp(`/m/${id}/index.html$`));
+    await expect(page.locator('html')).toHaveAttribute('data-estilo', 'floresta');
+  }
+  await page.locator('#link-inicio').click();
+  await expect(page).toHaveURL(/\/inicio\/index\.html$/);
+});
+
+test('Histórico da tela inicial: mostra o que foi finalizado e abre o histórico da ferramenta', async ({ page }) => {
+  await page.goto('/inicio/index.html');
+  await page.locator('#historico-toggle').click();
+  await expect(page.getByRole('dialog')).toContainText('Nada encerrado ainda');
+  await page.goto('/m/trafo/index.html');
+  await page.locator('#trafo-ia').fill('40');
+  await page.locator('#btn-finalizar').click();
+  await page.goto('/inicio/index.html');
+  await page.locator('#historico-toggle').click();
+  const item = page.locator('[data-historico="trafo"]');
+  await expect(item).toContainText('1 no histórico · 1 sem baixar o PDF');
+  await item.click();
+  await expect(page).toHaveURL(/\/m\/trafo\/index\.html/);
+  await expect(page.getByRole('dialog').getByTestId('registro')).toHaveCount(1);
+});
+
+test('atualiza só a ferramenta tocada; as outras não mudam; instala a que ainda não existe', async ({ page }) => {
+  await ponte(page, COM_NOVIDADE);
+  await page.goto('/inicio/index.html');
+  await expect(page.locator('[data-atualizar]')).toHaveCount(2);
+  await expect(page.locator('[data-modulo="producao"] button')).toHaveCount(0);
+  await expect(page.locator('[data-atualizar="outra"]')).toContainText('Instalar a versão 1.1.0');
+  await page.locator('[data-atualizar="trafo"]').click();
+  await expect(page.locator('[data-atualizar="trafo"]')).toBeDisabled();
+  expect((await chamadas(page)).filter((c) => c[0] === 'atualizar')).toEqual([['atualizar', 'trafo']]);
+
+  await page.evaluate((n) => {
+    const e = (window as unknown as { estadoAndroid: { modulos: { id: string; versao: string; nova: unknown }[] } }).estadoAndroid;
+    const t = e.modulos.find((m) => m.id === 'trafo')!;
+    t.versao = n;
+    t.nova = null;
+  }, NOVA.versao);
+  await evento(page, { tipo: 'modulo', id: 'trafo', ok: true });
+  await expect(page.getByTestId('versao-trafo')).toContainText('versão 1.1.0');
+  await expect(page.getByTestId('versao-producao')).toContainText('versão 1.0.0');
+  await expect(page.locator('[data-atualizar="trafo"]')).toHaveCount(0);
+
+  await page.locator('[data-atualizar="outra"]').click();
+  await evento(page, { tipo: 'modulo', id: 'outra', ok: false, erro: 'Sem internet.' });
+  await expect(page.locator('.balao').last()).toHaveText('Sem internet.');
+  await expect(page.locator('[data-atualizar="outra"]')).toBeEnabled();
+});
+
+test('dentro da ferramenta: avisa só a versão dela, troca e recarrega com o preenchido', async ({ page }) => {
+  await ponte(page, COM_NOVIDADE);
+  await page.goto('/m/producao/index.html');
+  await expect(page.locator('#update-banner')).toBeHidden(); // a novidade é do trafo
+  await page.goto('/m/trafo/index.html');
+  await expect(page.getByTestId('update-text')).toHaveText(/Nova versão 1\.1\.0 disponível \(606 KB\)/);
+  expect(await chamadas(page)).toContainEqual(['pronto', 'trafo', '1.0.0']);
+  await page.locator('#trafo-ia').fill('33');
+  await page.locator('#btn-update').click();
+  await expect(page.getByTestId('update-text')).toContainText('Baixando a versão 1.1.0');
+  await Promise.all([page.waitForEvent('load'), evento(page, { tipo: 'modulo', id: 'trafo', ok: true })]);
+  await expect(page.locator('#trafo-ia')).toHaveValue('33');
+});
+
+test('Procurar atualização: responde ao toque; a automática espera uma hora entre consultas', async ({ page }) => {
+  await ponte(page);
+  await page.goto('/inicio/index.html');
+  const procurou = async () => (await chamadas(page)).filter((c) => c[0] === 'procurar').length;
+  expect(await procurou()).toBe(1);
+  await evento(page, { tipo: 'procura', ok: true });
+  await page.reload();
+  expect(await procurou()).toBe(0);
+  await page.locator('#btn-check-update').click();
+  expect(await procurou()).toBe(1);
+  await evento(page, { tipo: 'procura', ok: true });
+  await expect(page.locator('.balao')).toHaveText('Você já está na versão mais recente (1.0.0).');
+  await page.locator('#btn-check-update').click();
+  await evento(page, { tipo: 'procura', ok: false, erro: 'Sem internet agora.' });
+  await expect(page.locator('.balao').last()).toHaveText('Sem internet agora.');
+});
+
+test('a casca se atualiza pelo instalador do Android, passo a passo', async ({ page }) => {
+  await ponte(page, { casca: { versao: '1.0.0', nova: { versao: '1.0.1', tamanho: 4_500_000 } }, modulos: [mod('trafo', 'Trafo', { exigeCasca: true })] });
+  await page.goto('/inicio/index.html');
+  await expect(page.locator('[data-modulo="trafo"]')).toContainText('atualize antes o Ferramentas de Campo');
+  await page.locator('#btn-update').click();
+  expect(await chamadas(page)).toContainEqual(['atualizar', 'casca']);
+  await evento(page, { tipo: 'casca', status: 'permission' });
+  await expect(page.getByTestId('update-text')).toContainText('Instalar apps desconhecidos');
+  await evento(page, { tipo: 'casca', status: 'installing' });
+  await expect(page.getByTestId('update-text')).toContainText('Confirme a instalação da versão 1.0.1');
+  await evento(page, { tipo: 'casca', status: 'error', erro: 'Arquivo incompleto.' });
+  await expect(page.locator('.balao')).toHaveText('Arquivo incompleto.');
+  await expect(page.locator('#btn-update')).toBeVisible();
+});
+
+for (const estilo of ['moderno', 'floresta', 'sol-forte', 'win98', 'xp', 'win10']) {
+  for (const tema of ['light', 'dark']) {
+    test(`acessibilidade da tela inicial no tema ${estilo} (${tema})`, async ({ page }) => {
+      await ponte(page, COM_NOVIDADE);
+      await page.addInitScript(([e, t]) => {
+        localStorage.setItem('ferramentas:estilo', e!);
+        localStorage.setItem('ferramentas:theme', t!);
+      }, [estilo, tema]);
+      await page.goto('/inicio/index.html');
+      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
+    });
+  }
+}

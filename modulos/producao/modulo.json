@@ -1,0 +1,9 @@
+{
+  "id": "producao",
+  "nome": "Folha de Produção",
+  "descricao": "OSs do turno e o Espelho de Campo em PDF.",
+  "dono": "Ferracine Prod",
+  "versao": "1.0.0",
+  "cascaMin": "1.0.0",
+  "ordem": 1
+}

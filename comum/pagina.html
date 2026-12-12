@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#090d16" />
+    <meta name="description" content="%DESCRICAO%" />
+    <title>%NOME%</title>
+    <link rel="icon" href="./icone.png" type="image/png" />
+    <script>
+      // Estilo e claro/escuro antes da primeira pintura (evita piscar). Mesmas chaves e ids de comum/theme.ts.
+      (function () {
+        var t, e;
+        try { t = localStorage.getItem('ferramentas:theme'); e = localStorage.getItem('ferramentas:estilo'); } catch (x) {}
+        if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.theme = t;
+        document.documentElement.dataset.estilo = e && /^(moderno|floresta|sol-forte|win98|xp|win10)$/.test(e) ? e : 'moderno';
+      })();
+    </script>
+  </head>
+  <body class="font-sans min-h-screen flex flex-col">
+    <!-- Avisos rápidos: centralizados sobre a coluna do app e acima das janelas (#modal é z-50). -->
+    <div id="toast-container" class="fixed top-4 inset-x-0 z-[60] mx-auto max-w-sm flex flex-col gap-2 px-4 pointer-events-none"></div>
+    <div id="modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4"></div>
+
+    <!-- Topo: só os três botões, sem logo. O nome e a situação ficam para o leitor de tela. -->
+    <header class="barra-app sticky top-0 z-30 bg-card/95 border-b border-fg/10">
+      <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-end gap-2">
+        <h1 class="sr-only">%NOME%</h1>
+        <span id="badge-status" class="sr-only" aria-live="polite"></span>
+        <span id="historico-toggle" class="size-11 shrink-0"></span>
+        <span id="estilo-toggle" class="size-11 shrink-0"></span>
+        <span id="theme-toggle" class="size-11 shrink-0"></span>
+      </div>
+    </header>
+
+    <!-- Aviso de versão nova (comum/update.ts). -->
+    <div id="update-banner" class="hidden max-w-3xl w-full mx-auto px-4 pt-4" role="status" aria-live="polite"></div>
+
+    <main id="app" class="flex-1 max-w-3xl w-full mx-auto px-4 py-6"></main>
+
+    <footer class="rodape-app sobre-app text-center text-xs text-subtle pb-6 px-4 space-y-1">
+      <p class="font-semibold">© %DONO%</p>
+      <!-- Versão e "Procurar atualização" (comum/update.ts). -->
+      <p id="app-version"></p>
+    </footer>
+
+    <noscript>Ative o JavaScript para usar o app.</noscript>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

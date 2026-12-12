@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- O app inteiro está dentro do APK e funciona 100% offline. A internet só é usada para procurar uma versão
+         nova nas Releases do GitHub e baixá-la (Updater.kt); nenhum dado preenchido sai por aqui
+          (o envio é feito pelo próprio WhatsApp). -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Abrir o instalador do Android com o APK baixado (o usuário libera uma vez para este app). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <!-- UTM pelo GPS (Folha de Produção): pedida só ao tocar no botão. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+
+    <!-- Só Android 7 a 9: salvar o PDF na pasta Downloads. Do Android 10 em diante não precisa. -->
+    <uses-permission
+        android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="28" />
+
+    <!-- Câmera: "Tirar foto" usa o app de câmera do celular (TakePicture), sem a permissão CAMERA. -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <!-- Android 11+: saber se o WhatsApp está instalado (envio de fotos direto para ele), abrir links wa.me e saber
+         se há um app para abrir o PDF ("Abrir PDF"). -->
+    <queries>
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="https" android:host="wa.me" />
+        </intent>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND_MULTIPLE" />
+            <data android:mimeType="image/jpeg" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:mimeType="application/pdf" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
+        android:theme="@style/Theme.Ferramentas">
+
+        <!-- A Activity não é recriada por mudança de configuração (fonte, idioma, tela dividida...): a WebView, o
+             pedido de foto e o download da atualização seguem com a mesma página. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|fontScale|density|locale|layoutDirection"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <!-- Entrega fotos (câmera e envio), os PDFs (leitor de PDF e compartilhamento) e o APK de
+             atualização a outros apps sem expor os arquivos do app. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+    </application>
+</manifest>

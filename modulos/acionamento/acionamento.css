@@ -1,0 +1,218 @@
+/*
+ * Só as peças que os outros módulos não têm: opções em pílula, perguntas Sim/Não/N/A, prévia da mensagem e a barra fixa
+ * de ações. O resto (cartões, campos, botões, temas) é de comum/styles.css.
+ */
+
+/* As cores saem das de cada tema. */
+[data-estilo] {
+  --line: color-mix(in oklab, var(--fg) 16%, var(--card));
+  --chip: color-mix(in oklab, var(--brand) 9%, var(--card));
+  --chip-on: var(--brand-600);
+  --sim: var(--ok);
+  --nao: var(--danger-600);
+  --na: #6b7280;
+  --barra: var(--card);
+  --faltando-bg: color-mix(in oklab, var(--err) 10%, var(--field));
+  --previa: color-mix(in oklab, var(--fg) 4%, var(--card));
+}
+
+@layer components {
+  .rotulo {
+    display: block;
+    font-weight: 600;
+    margin: 14px 0 6px;
+  }
+  .req {
+    color: var(--err);
+  }
+  .dica {
+    font-size: 0.85rem;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .outro {
+    margin-top: 8px;
+  }
+  .chips.faltando {
+    border-radius: 8px;
+    background: var(--faltando-bg);
+    box-shadow: 0 0 0 4px var(--faltando-bg);
+    outline: 2px solid var(--err);
+    outline-offset: 4px;
+  }
+
+  /* Opções em pílula (caixas e escolha única), com a caixa nativa dentro (acessível e conhecida no celular). */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .chip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 10px 12px;
+    background: var(--chip);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--fg);
+    font-weight: 500;
+    cursor: pointer;
+    user-select: none;
+  }
+  .chip input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--chip-on);
+  }
+  .chip:has(input:checked) {
+    background: var(--chip-on);
+    border-color: var(--chip-on);
+    color: #ffffff;
+  }
+  .chip:has(input:focus-visible) {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  /* Perguntas de confirmação: Sim verde, Não vermelho, N/A cinza. */
+  .q {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .q:first-of-type {
+    border-top: none;
+    padding-top: 0;
+  }
+  .q > p {
+    margin: 0 0 8px;
+    font-weight: 600;
+  }
+
+  details {
+    margin-top: 4px;
+  }
+  summary {
+    padding: 10px 0;
+    color: var(--brand-fg);
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .previa {
+    margin: 2px 0 0;
+    padding: 10px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    background: var(--previa);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--fg);
+    font-size: 0.85rem;
+  }
+
+  .barra-acoes {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    padding: 10px 12px;
+    background: var(--barra);
+    border-top: 1px solid var(--line);
+  }
+  .barra-interna {
+    max-width: 720px;
+    width: 100%;
+    display: flex;
+    gap: 8px;
+  }}
+
+/* Rodapé acima da barra fixa de ações (que tem ~72 px). */
+.rodape-app {
+  padding-bottom: 96px;
+}
+
+/* O texto vai para a mensagem e o PDF como foi digitado (sem a caixa alta da Folha). */
+.field:is(input, textarea) {
+  text-transform: none !important;
+}
+
+/* Cores das respostas: depois das de cada tema (vale em todos, inclusive nos Windows). */
+[data-estilo] .chip-sim:has(input:checked) {
+  background: var(--sim);
+  border-color: var(--sim);
+  color: #ffffff;
+}
+[data-estilo] .chip-nao:has(input:checked) {
+  background: var(--nao);
+  border-color: var(--nao);
+  color: #ffffff;
+}
+[data-estilo] .chip-na:has(input:checked) {
+  background: var(--na);
+  border-color: var(--na);
+  color: #ffffff;
+}
+
+[data-estilo='sol-forte'] :is(.chip, .barra-acoes, .previa) {
+  border-width: 2px;
+  border-color: color-mix(in oklab, var(--fg) 38%, transparent);
+}
+[data-estilo='sol-forte'] .barra-acoes {
+  border-width: 2px 0 0;
+}
+
+/* --- Windows 98 ------------------------------------------------------------- */
+[data-estilo='win98'] .chip input {
+  accent-color: var(--w-sel);
+}
+/* Barra de ações: a barra de tarefas (face com o relevo de cima). */
+[data-estilo='win98'] .barra-acoes {
+  background: var(--w-face);
+  border-top: none;
+  box-shadow: inset 0 1px var(--w-light), inset 0 2px var(--w-hilight);
+}
+[data-estilo='win98'] .previa {
+  background: var(--w-window);
+  color: var(--w-window-fg);
+  border: none;
+  box-shadow: var(--bisel-campo);
+}
+
+/* --- Windows XP ------------------------------------------------------------- */
+[data-estilo='xp'] {
+  --sim: #1e7a1e; /* o verde do tema com texto branco fica abaixo de 4,5:1 */
+}
+[data-estilo='xp'] .chip input {
+  accent-color: var(--xp-sel);
+}
+/* Barra de ações: a barra de status. */
+[data-estilo='xp'] .barra-acoes {
+  background: var(--xp-face);
+  border-top: 1px solid #ffffff;
+  box-shadow: 0 -1px #aca899;
+}
+[data-estilo='xp'] .previa {
+  background: var(--xp-window);
+  color: #000000;
+  border: 1px solid var(--xp-campo-borda);
+  border-radius: 0;
+}
+
+/* --- Windows 10 ------------------------------------------------------------- */
+[data-estilo='win10'] .chip input {
+  accent-color: var(--w10-accent);
+}
+[data-estilo='win10'] .barra-acoes {
+  background: var(--w10-pagina);
+  border-top: 1px solid var(--w10-chrome-medium);
+}
+[data-estilo='win10'] .previa {
+  background: var(--w10-alt-medium-low);
+  border: 2px solid var(--w10-base-medium-low);
+}

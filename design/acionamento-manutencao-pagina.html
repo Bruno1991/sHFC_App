@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Acionamento de Manutenção</title>
+<style>
+  :root{
+    --bg:#f2f4f7; --card:#fff; --ink:#1d2433; --muted:#5b6475; --line:#d9dee7;
+    --accent:#0b5cad; --wa:#1fa855; --wa-dark:#178a45; --err:#c62828; --chip:#eef3fa;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:16px;line-height:1.4}
+  header{background:var(--accent);color:#fff;padding:18px 16px;text-align:center;position:sticky;top:0;z-index:5;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+  header h1{margin:0;font-size:1.2rem;letter-spacing:.5px}
+  main{max-width:720px;margin:0 auto;padding:14px 12px 120px}
+  .card{background:var(--card);border-radius:12px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .card h2{margin:0 0 12px;font-size:1rem;color:var(--accent);text-transform:uppercase;letter-spacing:.4px}
+  label.field{display:block;font-weight:600;margin:14px 0 6px}
+  label.field:first-of-type{margin-top:0}
+  .req{color:var(--err)}
+  input[type=text],input[type=tel],select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:8px;font:inherit;background:#fff;color:var(--ink)}
+  textarea{min-height:80px;resize:vertical}
+  input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+  .invalid{border-color:var(--err)!important;background:#fff5f5!important}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chips label{display:flex;align-items:center;gap:6px;background:var(--chip);border:1px solid var(--line);padding:9px 12px;border-radius:999px;cursor:pointer;user-select:none;font-weight:500}
+  .chips input{accent-color:var(--accent);width:18px;height:18px;margin:0}
+  .chips label:has(input:checked){background:var(--accent);color:#fff;border-color:var(--accent)}
+  .q{padding:12px 0;border-top:1px solid var(--line)}
+  .q:first-of-type{border-top:none;padding-top:0}
+  .q p{margin:0 0 8px;font-weight:600}
+  .q .chips label:has(input[value="Sim"]:checked){background:#2e7d32;border-color:#2e7d32}
+  .q .chips label:has(input[value="Não"]:checked){background:#c62828;border-color:#c62828}
+  .q .chips label:has(input[value="N/A"]:checked){background:#6b7280;border-color:#6b7280}
+  .hint{font-size:.85rem;color:var(--muted);margin-top:4px}
+  .other{margin-top:8px;display:none}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 12px;display:flex;gap:8px;justify-content:center;z-index:5}
+  .bar .inner{max-width:720px;width:100%;display:flex;gap:8px}
+  button{font:inherit;font-weight:700;border:none;border-radius:10px;padding:14px 12px;cursor:pointer}
+  .btn-wa{flex:2;background:var(--wa);color:#fff;display:flex;align-items:center;justify-content:center;gap:8px}
+  .btn-wa:active{background:var(--wa-dark)}
+  .btn-sec{flex:1;background:#e7ebf1;color:var(--ink)}
+  .btn-sec.danger{color:var(--err)}
+  .toast{position:fixed;left:50%;bottom:86px;transform:translateX(-50%);background:#1d2433;color:#fff;padding:10px 16px;border-radius:8px;font-size:.9rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90%;text-align:center}
+  .toast.show{opacity:1}
+  .foto-btns{display:flex;gap:8px;flex-wrap:wrap}
+  .btn-foto{flex:1;min-width:140px;text-align:center;background:var(--chip);border:1px dashed var(--accent);color:var(--accent);font-weight:700;padding:14px 10px;border-radius:10px;cursor:pointer}
+  .thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px;margin-top:12px}
+  .thumb{position:relative;aspect-ratio:1;border-radius:8px;overflow:hidden;background:#ddd}
+  .thumb img{width:100%;height:100%;object-fit:cover;display:block}
+  .thumb button{position:absolute;top:4px;right:4px;width:28px;height:28px;padding:0;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;font-size:16px;line-height:28px}
+  details{margin-top:4px}
+  summary{cursor:pointer;color:var(--accent);font-weight:600}
+  pre{white-space:pre-wrap;background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:.85rem;margin:10px 0 0}
+</style>
+</head>
+<body>
+<header><h1>⚡ ACIONAMENTO DE MANUTENÇÃO</h1></header>
+
+<main>
+<form id="f" autocomplete="off" onsubmit="return false">
+
+  <section class="card">
+    <h2>Tipo de caso</h2>
+    <div class="chips" id="casos">
+      <label><input type="checkbox" name="caso" value="Vegetação">Vegetação</label>
+      <label><input type="checkbox" name="caso" value="Condutor">Condutor</label>
+      <label><input type="checkbox" name="caso" value="Isolador">Isolador</label>
+      <label><input type="checkbox" name="caso" value="Poste">Poste</label>
+      <label><input type="checkbox" name="caso" value="Transformador">Transformador</label>
+    </div>
+    <div class="hint">Pode marcar mais de um.</div>
+  </section>
+
+  <section class="card">
+    <h2>Em todos os casos confirmar</h2>
+    <div id="perguntas"></div>
+  </section>
+
+  <section class="card">
+    <h2>Dados do serviço</h2>
+
+    <label class="field" for="ocorrencia">Número da Ocorrência <span class="req">*</span></label>
+    <input type="text" id="ocorrencia" inputmode="numeric" required>
+
+    <label class="field" for="equipe">Equipe <span class="req">*</span></label>
+    <input type="text" id="equipe" required>
+
+    <label class="field" for="endereco">Endereço do local do serviço / como chegar lá <span class="req">*</span></label>
+    <textarea id="endereco" required></textarea>
+
+    <label class="field">Condição de ACESSO ao local do serviço <span class="req">*</span></label>
+    <div class="chips" id="acesso">
+      <label><input type="radio" name="acesso" value="Fácil acesso">Fácil acesso</label>
+      <label><input type="radio" name="acesso" value="Área privada">Área privada</label>
+      <label><input type="radio" name="acesso" value="Difícil acesso">Difícil acesso</label>
+      <label><input type="radio" name="acesso" value="__outro">Outro</label>
+    </div>
+    <input type="text" class="other" id="acesso_outro" placeholder="Descreva a condição de acesso">
+
+    <label class="field">Meio de COMUNICAÇÃO disponível no local</label>
+    <div class="chips" id="comunicacao">
+      <label><input type="checkbox" name="comunicacao" value="Rádio">Rádio</label>
+      <label><input type="checkbox" name="comunicacao" value="Telefone">Telefone</label>
+      <label><input type="checkbox" name="comunicacao" value="WhatsApp">WhatsApp</label>
+      <label><input type="checkbox" name="comunicacao" value="Sem sinal">Sem sinal</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Rede</h2>
+
+    <label class="field">Tipo de REDE PRIMÁRIA (MT)</label>
+    <div class="chips">
+      <label><input type="radio" name="rede_primaria" value="Convencional (nua)">Convencional (nua)</label>
+      <label><input type="radio" name="rede_primaria" value="Compacta (spacer)">Compacta (spacer)</label>
+      <label><input type="radio" name="rede_primaria" value="Isolada / multiplexada">Isolada / multiplexada</label>
+      <label><input type="radio" name="rede_primaria" value="Subterrânea">Subterrânea</label>
+      <label><input type="radio" name="rede_primaria" value="__outro">Outro</label>
+    </div>
+    <input type="text" class="other" id="rede_primaria_outro" placeholder="Digite o tipo de rede primária">
+
+    <label class="field" for="bitola">BITOLA da rede primária identificada no local</label>
+    <select id="bitola">
+      <option value="">Selecione…</option>
+      <option>4 AWG</option><option>2 AWG</option><option>1/0 AWG</option>
+      <option>2/0 AWG</option><option>4/0 AWG</option><option>336,4 MCM</option>
+      <option>35 mm²</option><option>50 mm²</option><option>70 mm²</option>
+      <option>95 mm²</option><option>120 mm²</option><option>185 mm²</option>
+      <option value="__outro">Outra (digitar)</option>
+    </select>
+    <input type="text" class="other" id="bitola_outro" placeholder="Digite a bitola">
+
+    <label class="field">Tipo de REDE SECUNDÁRIA</label>
+    <div class="chips">
+      <label><input type="radio" name="rede_secundaria" value="Convencional (nua)">Convencional (nua)</label>
+      <label><input type="radio" name="rede_secundaria" value="Multiplexada">Multiplexada</label>
+      <label><input type="radio" name="rede_secundaria" value="Subterrânea">Subterrânea</label>
+      <label><input type="radio" name="rede_secundaria" value="Não possui">Não possui</label>
+      <label><input type="radio" name="rede_secundaria" value="__outro">Outro</label>
+    </div>
+    <input type="text" class="other" id="rede_secundaria_outro" placeholder="Digite o tipo de rede secundária">
+  </section>
+
+  <section class="card">
+    <h2>Serviço</h2>
+
+    <label class="field" for="identificado">O que foi identificado em campo</label>
+    <textarea id="identificado"></textarea>
+
+    <label class="field" for="servico">O que é pra ser feito (SERVIÇO)</label>
+    <textarea id="servico"></textarea>
+
+    <label class="field" for="material">Material necessário</label>
+    <textarea id="material"></textarea>
+  </section>
+
+  <section class="card">
+    <h2>Fotos</h2>
+    <div class="foto-btns">
+      <label class="btn-foto">📷 Tirar foto
+        <input type="file" id="fotoCamera" accept="image/*" capture="environment" hidden>
+      </label>
+      <label class="btn-foto">🖼️ Anexar da galeria
+        <input type="file" id="fotoGaleria" accept="image/*" multiple hidden>
+      </label>
+    </div>
+    <div class="thumbs" id="thumbs"></div>
+    <div class="hint" id="fotoInfo">Nenhuma foto anexada.</div>
+  </section>
+
+  <section class="card">
+    <h2>Envio</h2>
+    <label class="field" for="fone">Número do WhatsApp de destino (opcional)</label>
+    <input type="tel" id="fone" inputmode="numeric" placeholder="Ex.: 5592999999999">
+    <div class="hint">Com DDI 55 + DDD + número. Deixe vazio para escolher o contato ou grupo no WhatsApp. O número fica salvo neste aparelho.</div>
+
+    <details>
+      <summary>Ver prévia da mensagem</summary>
+      <pre id="preview"></pre>
+    </details>
+  </section>
+
+</form>
+</main>
+
+<div class="bar"><div class="inner">
+  <button type="button" class="btn-sec danger" id="btnLimpar">Limpar</button>
+  <button type="button" class="btn-sec" id="btnCopiar">Copiar</button>
+  <button type="button" class="btn-wa" id="btnEnviar">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8s-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.3-.4.8-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2s.2-1.1.1-1.2l-.5-.3z"/></svg>
+    Enviar WhatsApp
+  </button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const PERGUNTAS = [
+  "Tem condutor partido?",
+  "Tem vegetação sobre a rede?",
+  "Fazer inspeção em até 4 estruturas antes e depois do defeito?",
+  "Retirar os grampos de linha viva em casos de transformador queimado?",
+  "Inspecionar até o dispositivo de proteção seguinte em caso de condutor ou jumper partido?"
+];
+const STORE_KEY = "acionamento_manutencao_v1";
+const $ = id => document.getElementById(id);
+
+// Monta as perguntas de confirmação
+const box = $("perguntas");
+PERGUNTAS.forEach((p, i) => {
+  const d = document.createElement("div");
+  d.className = "q";
+  d.innerHTML = `<p>${i+1}. ${p}</p><div class="chips">
+    ${["Sim","Não","N/A"].map(v => `<label><input type="radio" name="q${i}" value="${v}">${v}</label>`).join("")}
+  </div>`;
+  box.appendChild(d);
+});
+
+const checked = name => [...document.querySelectorAll(`input[name="${name}"]:checked`)].map(e => e.value);
+const val = id => $(id).value.trim();
+
+function escolha(name){
+  const a = checked(name)[0] || "";
+  return a === "__outro" ? val(name + "_outro") : a;
+}
+function acessoValor(){ return escolha("acesso"); }
+function bitolaValor(){
+  const b = $("bitola").value;
+  return b === "__outro" ? val("bitola_outro") : b;
+}
+
+function montarMensagem(){
+  const v = x => x ? x : "—";
+  const casos = checked("caso");
+  let m = "*ACIONAMENTO DE MANUTENÇÃO*\n\n";
+  m += `*Caso:* ${v(casos.join(", "))}\n\n`;
+  m += "*Confirmações:*\n";
+  PERGUNTAS.forEach((p, i) => { m += `${i+1}. ${p}\n➡️ *${v(checked("q"+i)[0])}*\n`; });
+  m += "\n";
+  m += `*Número da Ocorrência:* ${v(val("ocorrencia"))}\n`;
+  m += `*Equipe:* ${v(val("equipe"))}\n`;
+  m += `*Endereço / como chegar:* ${v(val("endereco"))}\n\n`;
+  m += `● *Condição de ACESSO:* ${v(acessoValor())}\n`;
+  m += `● *Meio de COMUNICAÇÃO:* ${v(checked("comunicacao").join(", "))}\n`;
+  m += `● *Tipo de REDE PRIMÁRIA (MT):* ${v(escolha("rede_primaria"))}\n`;
+  m += `● *BITOLA da rede primária:* ${v(bitolaValor())}\n`;
+  m += `● *Tipo de REDE SECUNDÁRIA:* ${v(escolha("rede_secundaria"))}\n`;
+  m += `● *O que foi identificado em campo:* ${v(val("identificado"))}\n`;
+  m += `● *O que é pra ser feito (SERVIÇO):* ${v(val("servico"))}\n`;
+  m += `● *Material necessário:* ${v(val("material"))}`;
+  return m;
+}
+
+function toast(t){
+  const el = $("toast"); el.textContent = t; el.classList.add("show");
+  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function validar(){
+  let ok = true, primeiro = null;
+  const marca = (el, bad) => { el.classList.toggle("invalid", bad); if (bad){ ok = false; primeiro = primeiro || el; } };
+  ["ocorrencia","equipe","endereco"].forEach(id => marca($(id), !val(id)));
+  const acessoBad = !acessoValor();
+  marca($("acesso"), acessoBad && checked("acesso")[0] !== "__outro");
+  if (checked("acesso")[0] === "__outro") marca($("acesso_outro"), !val("acesso_outro"));
+  if (!ok){
+    primeiro.scrollIntoView({behavior:"smooth", block:"center"});
+    toast("Preencha os campos obrigatórios (*)");
+  }
+  return ok;
+}
+
+// Rascunho salvo no aparelho
+function salvar(){
+  try{
+    const data = {};
+    document.querySelectorAll("input:not([type=file]),textarea,select").forEach(el => {
+      if (el.type === "checkbox" || el.type === "radio"){
+        if (el.checked) (data["__c_"+el.name] = data["__c_"+el.name] || []).push(el.value);
+      } else if (el.id) data[el.id] = el.value;
+    });
+    localStorage.setItem(STORE_KEY, JSON.stringify(data));
+  }catch(e){}
+}
+function carregar(){
+  try{
+    const data = JSON.parse(localStorage.getItem(STORE_KEY) || "{}");
+    document.querySelectorAll("input:not([type=file]),textarea,select").forEach(el => {
+      if (el.type === "checkbox" || el.type === "radio"){
+        el.checked = (data["__c_"+el.name] || []).includes(el.value);
+      } else if (el.id && data[el.id] != null) el.value = data[el.id];
+    });
+  }catch(e){}
+}
+
+function atualizar(){
+  ["acesso","rede_primaria","rede_secundaria"].forEach(n => {
+    $(n + "_outro").style.display = checked(n)[0] === "__outro" ? "block" : "none";
+  });
+  $("bitola_outro").style.display = $("bitola").value === "__outro" ? "block" : "none";
+  $("preview").textContent = montarMensagem();
+  salvar();
+}
+
+document.addEventListener("input", e => { e.target.classList && e.target.classList.remove("invalid"); atualizar(); });
+document.addEventListener("change", e => {
+  if (e.target.name === "acesso") $("acesso").classList.remove("invalid");
+  atualizar();
+});
+
+// ===== Fotos =====
+let fotos = []; // {file, url}
+
+function reduzirImagem(file, max = 1600, qualidade = 0.8){
+  return new Promise(resolve => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      let {width:w, height:h} = img;
+      if (Math.max(w, h) > max){ const r = max / Math.max(w, h); w = Math.round(w*r); h = Math.round(h*r); }
+      const c = document.createElement("canvas"); c.width = w; c.height = h;
+      c.getContext("2d").drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => {
+        if (!b) return resolve(file);
+        const nome = (file.name || "foto").replace(/\.[^.]+$/, "") + ".jpg";
+        resolve(new File([b], nome, {type:"image/jpeg"}));
+      }, "image/jpeg", qualidade);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); resolve(file); };
+    img.src = url;
+  });
+}
+
+async function adicionarFotos(lista){
+  for (const f of lista){
+    if (!f.type.startsWith("image/")) continue;
+    const r = await reduzirImagem(f);
+    fotos.push({file:r, url:URL.createObjectURL(r)});
+  }
+  renderFotos();
+}
+
+function renderFotos(){
+  const t = $("thumbs"); t.innerHTML = "";
+  fotos.forEach((f, i) => {
+    const d = document.createElement("div"); d.className = "thumb";
+    d.innerHTML = `<img src="${f.url}" alt="Foto ${i+1}"><button type="button" aria-label="Remover foto">✕</button>`;
+    d.querySelector("button").onclick = () => { URL.revokeObjectURL(f.url); fotos.splice(i, 1); renderFotos(); };
+    t.appendChild(d);
+  });
+  $("fotoInfo").textContent = fotos.length ? `${fotos.length} foto(s) anexada(s).` : "Nenhuma foto anexada.";
+}
+
+["fotoCamera","fotoGaleria"].forEach(id => {
+  $(id).addEventListener("change", e => { adicionarFotos([...e.target.files]); e.target.value = ""; });
+});
+
+async function copiarTexto(t){
+  try{ await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta);
+    ta.select(); let ok = false; try{ ok = document.execCommand("copy"); }catch(_){}
+    ta.remove(); return ok;
+  }
+}
+
+$("btnEnviar").addEventListener("click", async () => {
+  if (!validar()) return;
+  const msg = montarMensagem();
+
+  // Com fotos: usa o compartilhamento do celular (texto + fotos juntos)
+  if (fotos.length){
+    const files = fotos.map(f => f.file);
+    if (navigator.canShare && navigator.canShare({files})){
+      await copiarTexto(msg); // garantia: se o app não levar o texto, é só colar
+      try{
+        await navigator.share({files, text: msg});
+        toast("Escolha o WhatsApp. O texto também foi copiado.");
+      }catch(e){
+        if (e.name !== "AbortError") toast("Não foi possível compartilhar as fotos.");
+      }
+      return;
+    }
+    toast("Este navegador não envia fotos direto. Anexe as fotos no WhatsApp.");
+  }
+
+  const texto = encodeURIComponent(msg);
+  const fone = val("fone").replace(/\D/g, "");
+  const url = fone ? `https://wa.me/${fone}?text=${texto}` : `https://wa.me/?text=${texto}`;
+  window.open(url, "_blank");
+});
+
+$("btnCopiar").addEventListener("click", async () => {
+  const t = montarMensagem();
+  try{ await navigator.clipboard.writeText(t); toast("Texto copiado!"); }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = t; document.body.appendChild(ta);
+    ta.select(); try{ document.execCommand("copy"); toast("Texto copiado!"); }catch(_){ toast("Não foi possível copiar"); }
+    ta.remove();
+  }
+});
+
+$("btnLimpar").addEventListener("click", () => {
+  if (!confirm("Limpar todas as respostas?")) return;
+  const fone = $("fone").value;
+  $("f").reset();
+  $("fone").value = fone;
+  fotos.forEach(f => URL.revokeObjectURL(f.url)); fotos = []; renderFotos();
+  document.querySelectorAll(".invalid").forEach(el => el.classList.remove("invalid"));
+  atualizar();
+  window.scrollTo({top:0, behavior:"smooth"});
+});
+
+carregar();
+atualizar();
+</script>
+</body>
+</html>

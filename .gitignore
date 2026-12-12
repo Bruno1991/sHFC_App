@@ -1,0 +1,18 @@
+node_modules/
+dist/
+release/
+test-results/
+playwright-report/
+*.log
+.env
+.env.*
+*.jks
+*.pem
+
+# Android (APK)
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/
