@@ -1,0 +1,15 @@
+{
+  "id": "casca",
+  "nome": "Ferramentas de Campo",
+  "descricao": "Ferramentas do eletricista em campo, cada uma com a própria atualização. Funciona sem internet.",
+  "dono": "Saile Repo",
+  "repo": "Bruno1991/sHFC_App",
+  "porta": 4175,
+  "android": {
+    "pacote": "br.saile.ferramentas",
+    "rotulo": "Ferramentas de Campo",
+    "apk": "FerramentasDeCampo",
+    "chave": "FERRAMENTAS",
+    "gps": true
+  }
+}

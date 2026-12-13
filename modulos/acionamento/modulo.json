@@ -1,9 +1,0 @@
-{
-  "id": "acionamento",
-  "nome": "Acionamento de Manutenção",
-  "descricao": "Acionamento com fotos em PDF e em texto para copiar.",
-  "dono": "Ermita App",
-  "versao": "1.0.0",
-  "cascaMin": "1.0.0",
-  "ordem": 2
-}

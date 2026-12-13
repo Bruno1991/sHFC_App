@@ -1,0 +1,14 @@
+[
+  {
+    "id": "producao",
+    "repo": "Ferracine/Ferracine_Prod"
+  },
+  {
+    "id": "acionamento",
+    "repo": "Bruno1991/Ermita_Acionamento_App"
+  },
+  {
+    "id": "trafo",
+    "repo": "Bruno1991/Ermita_Diagnostico_Trafo_App"
+  }
+]

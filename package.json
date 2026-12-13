@@ -1,44 +1,39 @@
 {
   "name": "ferramentas-de-campo",
   "private": true,
-  "description": "Ferramentas de Campo: hub offline com módulos que se atualizam sozinhos",
+  "version": "1.0.0",
+  "description": "Ferramentas de Campo: hub offline que mostra, instala e atualiza cada app pela Release dele",
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5175",
-    "build": "node scripts/build.mjs",
+    "build": "vite build && node scripts/embutir.mjs",
+    "build:local": "vite build && node scripts/embutir.mjs --local",
     "preview": "vite preview --config vite.preview.config.ts",
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
-    "test:android": "node scripts/test-android.mjs",
+    "test:android": "kit testar-android",
     "check": "pnpm lint && pnpm test && pnpm test:android && pnpm build && pnpm test:e2e",
-    "icons": "node scripts/icones.mjs",
-    "logo": "node scripts/render-logo.mjs",
-    "apk": "node scripts/build.mjs && node scripts/apk.mjs",
-    "pacote": "node scripts/pacote.mjs",
-    "avulsos": "node scripts/avulsos.mjs"
+    "icons": "kit icones casca/public",
+    "logo": "node kit/scripts/render-logo.mjs",
+    "apk": "kit apk",
+    "release": "kit release",
+    "kit:enviar": "node scripts/enviar-kit.mjs"
   },
   "engines": {
     "node": ">=22"
   },
   "packageManager": "pnpm@11.9.0",
   "dependencies": {
-    "@fontsource-variable/inter": "^5.3.0",
-    "@fontsource/pt-sans": "^5.3.0",
-    "@fontsource/win95fa": "^5.3.0",
-    "jspdf": "^4.2.1",
-    "jspdf-autotable": "^5.0.9",
+    "kit-campo": "workspace:*",
     "lucide": "^1.76.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
-    "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "fake-indexeddb": "^6.2.9",
     "fflate": "^0.8.4",
-    "sharp": "^0.35.5",
-    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"

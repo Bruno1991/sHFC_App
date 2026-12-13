@@ -6,6 +6,10 @@ TypeScript e Kotlin. Comandos: `pnpm lint`, `pnpm test`, `pnpm test:android`, `p
 variável e parâmetro sem uso. Nenhum TODO, FIXME, log de depuração ou bloco de código comentado foi encontrado.
 Nenhuma dependência sobra.
 
+> 2026-12-13, depois da auditoria: os módulos foram para os repositórios deles, `comum/` virou `kit/web/` e `avulso/` acabou.
+> Já resolvidos pela mudança: `UNUSED_ASSET_GLOBS` (voltou a ser usado pelo PWA do Ferracine Prod) e a ponte duplicada. Os
+> caminhos abaixo são os da época: os itens de `modulos/` valem agora para o repositório de cada app.
+
 ## Lote 1 (Risco Baixo)
 - [ ] `comum/acoes.ts:4`, `armazem.ts:5`, `feedback.ts:4,34`, `historico.ts:10,37`, `pdf-base.ts:141`, `resumo.ts:5`;
   `modulos/producao/localizacao.ts:4`, `domain/ordem.ts:57`, `domain/types.ts:5`, `ui/dashboard-screen.ts:8`,

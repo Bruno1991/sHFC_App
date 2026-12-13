@@ -2,72 +2,69 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Hub Android "Ferramentas de Campo" (dono: Saile Repo). Uma casca (WebView) com módulos web, cada um com versão e
-atualização próprias. Publicação passo a passo no README. **Publicar (push, Release) só com OK do usuário.**
+Hub Android "Ferramentas de Campo" (dono: Saile Repo): só a galeria que mostra, instala e atualiza os apps, e o `kit/`, a
+base que todos usam. **O código de cada app fica no repositório dele; nada de app é editado aqui.** **Publicar (push,
+Release) só com OK do usuário.**
+
+| O que mudar | Onde |
+|---|---|
+| Folha de Produção | `../Ferracine_Prod` |
+| Acionamento | `../Ermita_Acionamento_App` |
+| Diagnóstico de Transformador | `../Ermita_Diagnostico_Trafo_App` |
+| Botões, temas, PDF, histórico, atualizador, casca Android | `kit/`, e depois `pnpm kit:enviar` |
+| Tela inicial do hub | `casca/` |
+| Quais apps aparecem | `apps.json` |
 
 ## Comandos
 
 ```
-pnpm lint                                      # tsc
-pnpm test  |  pnpm exec vitest run trafo       # unidade (todos / um arquivo)
-pnpm test:android                              # JUnit de android/app/src/test
-pnpm build  |  pnpm build trafo                # dist/ (tudo / um alvo)
-pnpm exec playwright test casca -g "atualiza"  # tela: roda contra o dist/, faça o build antes
-ALVO=trafo pnpm dev                            # um alvo com recarga
-pnpm apk                                       # build e APK assinado em release/
+pnpm check                          # tipos, testes, JUnit, build (baixa a última Release de cada app) e telas
+pnpm build:local                    # o mesmo build com o release/ dos projetos vizinhos, sem precisar publicar
+pnpm exec playwright test inicio -g "atualiza"   # telas: rodam contra o dist/, faça o build antes
+pnpm test:android                   # JUnit da casca (kit/android/app/src/test)
+pnpm apk                            # release/FerramentasDeCampo-X.Y.Z.apk com o dist/ atual
+pnpm kit:enviar [id]                # leva o kit aos apps (suba antes a versão em kit/package.json)
 ```
 
-Atualização no celular sem publicar nada: `node scripts/apk.mjs --teste` gera o app `br.saile.ferramentas.teste`, que lê o
-catálogo de `http://127.0.0.1:8787`. Use `pacote.mjs <id> --teste`, sirva `release/teste/` nessa porta e rode
-`adb reverse tcp:8787 tcp:8787`.
+## Como a atualização funciona
 
-## Estrutura
+- Cada Release de um app leva três arquivos: o APK (app separado), `<id>-X.Y.Z.zip` (o módulo para o hub) e
+  `publicacao.json`, que descreve os dois, com SHA-256, e é assinado. Quem faz é `pnpm release` no repositório do app
+  (`kit/scripts/release.mjs`).
+- O hub lê `https://github.com/<repo>/releases/latest/download/publicacao.json` de cada app de `apps.json` (e o dele
+  próprio, que traz a lista: app novo aparece sem trocar o APK). Release sem esse arquivo é ignorada.
+- O módulo é trocado na hora, sem instalador, e volta sozinho à versão anterior se não abrir duas vezes (`Modulos.kt`).
+- A casca é uma só: com `assets/www/apps.json` ela é o hub; sem, é o APK separado de um app. `kit apk` gera `android/` a
+  partir de `kit/android`, do `app.json` e da versão do `package.json`.
 
-- `comum/`: a base de todos (veio do Ferracine Prod, aprovada em campo). `pagina.html` é a página única de todos os
-  alvos: o `index.html` de cada um é só marcador. `app-registros.ts` é o módulo pronto de "preencher, finalizar, PDF,
-  histórico".
-- `modulos/<id>/`: `modulo.json` (nome, dono, versão, `cascaMin`, ordem) e `main.ts`. `casca/`: a tela inicial.
-- `android/`: `Modulos.kt` (versões por módulo e volta automática), `Catalogo.kt` (assinatura), `Updater.kt` (rede e
-  instalador), `Ponte.kt` (`window.FerramentasAndroid`, tipada em `comum/platform.ts`).
-- Endereços: `/inicio/` e `/m/<id>/`, na mesma origem. No APK, vale a maior versão entre a embutida e a baixada.
+Testar a atualização sem publicar: `pnpm exec kit apk --teste` (app `br.saile.ferramentas.teste`); no app a testar, suba a
+versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/release/github`; sirva essa pasta em
+`127.0.0.1:8787` e rode `adb reverse tcp:8787 tcp:8787`.
 
 ## Regras que não aparecem num arquivo só
 
-- **Topo de toda página: só histórico, tema e dia/noite, nessa ordem, sem logo nem título.** O logo da Energisa sai só
-  nos PDFs. Botão novo vai na tela, nunca no topo (há teste).
-- **Botões, escolhas, cartões e rótulos são só os de `comum/dom.ts`** (`btn`, `BTN_CHOICE`, `gradeBotoes`, `secao`), em
-  todos os módulos: sem caixa nativa, pílula nem estilo próprio do módulo. As ações são as de
-  `comum/acoes.ts` (Finalizar, Copiar, Limpar) no fim do formulário, nunca fixas; Finalizar abre a janela do histórico com
-  Baixar, Abrir, Compartilhar, Editar e Excluir (há teste comparando os módulos).
-- Cada módulo leva no pacote a própria cópia de `comum/`. Mudou `comum/`, os módulos só recebem quando cada um ganhar
-  versão nova.
-- A ponte é contrato com módulos de versões diferentes: método existente não muda nem sai; método novo exige subir a
-  casca e o `cascaMin` de quem o usa.
+- **No hub, o topo de toda página tem só histórico, tema e dia/noite, nessa ordem, sem logo nem título** (há teste). A
+  Folha separada mantém o logo e o nome no topo, como foi publicada (`mostrarMarca` no `main.ts` dela).
+- **Botões, escolhas, cartões e rótulos são só os de `kit/web/dom.ts`**, em todos os apps: sem caixa nativa, pílula nem
+  estilo próprio. As ações são as de `kit/web/acoes.ts` (Finalizar, Copiar, Limpar) no fim do formulário, nunca fixas.
+- Cada app guarda em `vendor/` a versão do kit que usa: mudar o kit não muda app nenhum até o `kit:enviar` e uma Release.
+- A ponte (`Ponte.kt`, `kit/web/platform.ts`) é contrato com módulos de versões diferentes: método existente não muda nem
+  sai; método novo exige subir o hub e o `cascaMin` no `app.json` de quem o usa.
 - Um módulo pode voltar de versão sozinho: formato gravado novo tem de ser legível pela versão anterior (acrescente
   campos opcionais; não mude `versao` do estado nem o sentido de um campo).
-- A origem é compartilhada: toda chave e todo banco levam o id do módulo (`ferramentas:<id>:...`). Só tema, estilo e os
-  resumos do histórico (`resumo.ts`) são comuns.
+- No hub a origem é compartilhada: toda chave e todo banco levam o id do módulo (`ferramentas:<id>:...`). Só tema, estilo e
+  os resumos do histórico são comuns.
 - `pronto()` (em `iniciar.ts`) só depois de a tela abrir: é o que confirma a versão. Não antecipe.
-- As referências de `tests/e2e/__snapshots__/producao` são as do Ferracine Prod: diferença ali é a base se afastando do
-  que foi aprovado.
-- Trafo: corrente nominal pela fórmula, não pela tabela 115/230 de `design/Diagnostico_Transformador_Atualizado.html`,
-  que superestima a nominal e esconde sobrecarga. Tensão nominal é só exemplo no campo, nunca valor preenchido.
+- O atalho na tela do celular depende do nome `<pacote>.MainActivity` (o `activity-alias` do manifesto): não mude.
 
-## Apps separados
+## App novo no hub
 
-Acionamento e Trafo também são apps próprios (`../Ermita_Acionamento_App`, `../Ermita_Diagnostico_Trafo_App`), gerados
-daqui por `pnpm avulsos [id]` (`--conferir` só diz se algum ficou para trás). Nada se edita lá: a base e o módulo vêm
-dos mesmos arquivos do hub; o APK e o atualizador, de `avulso/modelo/`; o que é de um app só, de `avulso/<id>/` (no
-Acionamento, a migração dos dados da versão 1.0). **Mudou `comum/`, `modulos/acionamento` ou `modulos/trafo`: rode
-`pnpm avulsos` e `pnpm check` em cada um.** `comum/update.ts` é trocado na cópia: o que for só do hub fica nele.
-
-## Módulo novo
-
-Pasta em `modulos/<id>/` com `modulo.json`, `index.html` e `main.ts` (copie os do trafo), ícone em `design/<id>.png` e
-`pnpm icons`. Pode ser publicado só pelo catálogo: aparece na tela inicial com "Instalar".
+Um repositório com `app.json` (copie o do Trafo), `src/main.ts` que chama `iniciar()`, `design/icone.png` e os arquivos de
+configuração de uma linha. Acrescente `{id, repo}` em `apps.json`, rode `pnpm kit:enviar <id>` e publique a Release dele.
 Nomes: só os apps do Bruno começam com `s` minúsculo; com outros criadores, nome genérico.
 
 ## Chaves
 
-Assinatura do APK: variáveis `FERRAMENTAS_*` em `C:\dev\.env`. Catálogo: `C:\dev\.secrets\ferramentas-catalogo.pem`
-(a pública fica em `android/app/catalogo-chave-publica.txt`). **Perder qualquer uma impede atualizar os celulares.**
+Assinatura do APK: variáveis `<android.chave>_*` em `C:\dev\.env` (no hub, `FERRAMENTAS_*`). Publicações:
+`C:\dev\.secrets\ferramentas-catalogo.pem` (a pública fica em `kit/android/app/catalogo-chave-publica.txt`), a mesma para
+todos os apps. **Perder qualquer uma impede atualizar os celulares.**

@@ -1,16 +1,16 @@
 import { ChevronRight, Download, History, LoaderCircle } from 'lucide';
-import { botaoDoTopo, btn, byId, h, icon } from '../comum/dom';
-import { closeModal, openModal, showToast } from '../comum/feedback';
-import { iniciar } from '../comum/iniciar';
-import { androidBridge, ATUALIZACAO_EVENT } from '../comum/platform';
-import { lerResumo } from '../comum/resumo';
-import { type Andamento, type EstadoModulo, lerEstado, tamanhoTexto } from '../comum/update';
-import { prenderVoltar } from '../comum/voltar';
+import { botaoDoTopo, btn, byId, h, icon } from 'kit-campo/dom';
+import { closeModal, openModal, showToast } from 'kit-campo/feedback';
+import { iniciar } from 'kit-campo/iniciar';
+import { androidBridge, ATUALIZACAO_EVENT } from 'kit-campo/platform';
+import { lerResumo } from 'kit-campo/resumo';
+import { type Andamento, type EstadoModulo, lerEstado, tamanhoTexto } from 'kit-campo/update';
+import { prenderVoltar } from 'kit-campo/voltar';
 
 /** Tela inicial: um cartão por ferramenta. Cada uma abre, se atualiza e guarda os dados sozinha. */
 
-/** No navegador não há catálogo: as ferramentas são as do próprio build. */
-const modulos = (): EstadoModulo[] => lerEstado()?.modulos ?? __MODULOS__.map((m) => ({ ...m, nova: null, exigeCasca: false }));
+/** As instaladas e as publicadas, segundo o Android. No navegador não há nenhuma: cada app roda no próprio repositório. */
+const modulos = (): EstadoModulo[] => lerEstado()?.modulos ?? [];
 
 const pagina = (id: string) => `../m/${id}/index.html`;
 
@@ -64,7 +64,12 @@ function cartao(m: EstadoModulo): HTMLElement {
 }
 
 function desenhar(): void {
-  byId('app').replaceChildren(h('ul', { class: 'space-y-4', id: 'modulos' }, modulos().map(cartao)));
+  const lista = modulos();
+  byId('app').replaceChildren(
+    lista.length
+      ? h('ul', { class: 'space-y-4', id: 'modulos' }, lista.map(cartao))
+      : h('p', { class: 'sobre-app text-sm text-muted text-center py-8' }, 'Nenhuma ferramenta instalada. Com internet, toque em "Procurar atualização".'),
+  );
 }
 
 /** O que foi encerrado em cada ferramenta; tocar abre o histórico dela (baixar, abrir, compartilhar, editar, excluir). */

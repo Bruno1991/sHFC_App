@@ -9,10 +9,5 @@ playwright-report/
 *.jks
 *.pem
 
-# Android (APK)
-android/.gradle/
-android/.kotlin/
-android/build/
-android/app/build/
-android/local.properties
-android/app/src/main/assets/
+# Projeto Android, gerado pelo kit (kit/android) a cada `pnpm apk`
+/android/
