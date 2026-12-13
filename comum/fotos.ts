@@ -25,7 +25,7 @@ const BANCO = `ferramentas_fotos_${__MODULO__.id}`;
 const LOJA = 'fotos';
 const INDICE = 'grupo';
 
-interface FotoGravada extends Foto {
+export interface FotoGravada extends Foto {
   grupo: string;
   /** Momento em que foi anexada: a lista volta nesta ordem. */
   ordem: number;
@@ -98,6 +98,12 @@ async function gravar(registros: readonly FotoGravada[]): Promise<void> {
   await transacao('readwrite', (l) => {
     for (const r of registros) l.put(r);
   });
+}
+
+/** Grava fotos prontas (dados de uma versão antiga), todas ou nenhuma. Falha se só houver a memória. */
+export async function importarFotos(fotos: readonly FotoGravada[]): Promise<void> {
+  if (!(await abrir())) throw new Error('sem IndexedDB para guardar as fotos');
+  if (fotos.length) await gravar(fotos);
 }
 
 /** As fotos do grupo, na ordem em que foram anexadas. */

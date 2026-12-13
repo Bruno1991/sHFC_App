@@ -1,4 +1,4 @@
-package br.ermita.modelo
+package br.saile.ferramentas
 
 import android.app.Activity
 import android.content.Intent
@@ -15,9 +15,23 @@ import kotlin.concurrent.thread
 /**
  * Baixa o APK de uma Release do GitHub e abre o instalador do Android (quem procura a versão nova é o
  * comum/update.ts). O Android só instala por cima um APK do mesmo pacote assinado com a mesma chave, e os dados do
- * app continuam. O andamento vai para a página por [emit]: "permission", "installing" ou "error".
+ * app continuam. O andamento vai para a página por [avisar]: "permission", "installing" ou "error".
  */
-class Updater(private val activity: Activity, private val emit: (status: String, message: String) -> Unit) {
+class Updater(private val activity: Activity, private val avisar: (status: String, message: String) -> Unit) {
+
+    init {
+        atual = this
+    }
+
+    /** A tela saiu (MainActivity.onDestroy). O download segue; quem abrir depois recebe o resultado. */
+    fun sair() {
+        if (atual === this) atual = null
+    }
+
+    /** Para a tela aberta agora: ela pode ter sido recriada durante o download. */
+    private fun emit(status: String, message: String) {
+        atual?.avisar?.invoke(status, message)
+    }
 
     /** Começa o download em segundo plano; devolve "" ou o motivo da recusa. `size` = bytes da Release (0 = ?). */
     fun start(url: String, size: Long): String {
@@ -34,7 +48,7 @@ class Updater(private val activity: Activity, private val emit: (status: String,
                     throw e
                 }
                 pending = apk
-                activity.runOnUiThread { install() }
+                atual?.let { tela -> tela.activity.runOnUiThread { tela.install() } } // sem tela: instala no próximo resume()
             } catch (e: Exception) {
                 emit("error", "Não foi possível baixar a atualização: ${RegrasAtualizacao.motivo(e)}.")
             } finally {
@@ -126,6 +140,9 @@ class Updater(private val activity: Activity, private val emit: (status: String,
         // configurações, o novo Updater (onResume) ainda acha o APK. Processo encerrado: tocar em "Atualizar" de
         // novo reaproveita o arquivo já baixado.
         @Volatile var busy = false
+
+        /** O da tela aberta. */
+        @Volatile var atual: Updater? = null
 
         /** APK baixado e conferido, esperando a permissão "Instalar apps desconhecidos" (Android 8+). */
         @Volatile var pending: File? = null

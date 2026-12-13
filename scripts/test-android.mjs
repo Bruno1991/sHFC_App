@@ -1,4 +1,4 @@
-// Testes de unidade do lado Kotlin (android/app/src/test: regras de envio e do atualizador).
+// Testes de unidade do lado Kotlin (android/app/src/test: regras sem nada do Android).
 import { gradle } from './gradle.mjs';
 
 const status = gradle([':app:testDebugUnitTest', '-q']);

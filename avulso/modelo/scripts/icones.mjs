@@ -21,12 +21,4 @@ for (const [nome, k] of Object.entries({ mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3
   writeFileSync(`${dir}ic_launcher_round.png`, classico);
   writeFileSync(`${dir}ic_launcher_foreground.png`, await desenho(108 * k, 0.52, '#00000000'));
 }
-const adaptativo = `<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/ic_launcher_background" />
-    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
-</adaptive-icon>
-`;
-mkdirSync(`${res}mipmap-anydpi-v26/`, { recursive: true });
-for (const n of ['ic_launcher', 'ic_launcher_round']) writeFileSync(`${res}mipmap-anydpi-v26/${n}.xml`, adaptativo);
 console.log('Ícones gerados.');

@@ -1,0 +1,21 @@
+node_modules/
+dist/
+.pnpm-store/
+test-results/
+playwright-report/
+*.log
+.env
+.env.*
+
+# Android (APK)
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/local.properties
+android/app/src/main/assets/www/
+release/
+*.jks
+
+# PDF de exemplo do design: tem fotos e dados reais de campo (placa, medidor, UTM). Fica só neste computador.
+design/*.pdf

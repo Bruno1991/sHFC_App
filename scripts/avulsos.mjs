@@ -11,7 +11,15 @@ const pedidos = process.argv.slice(2).filter((a) => !a.startsWith('--'));
 /** Pastas inteiras deste script: o que sobrar nelas sai. */
 const GERADAS = ['app', 'comum', 'modulos', 'scripts', 'tests', 'android/app/src'];
 const BINARIO = /\.(png|jar|woff2|pdf)$/;
-const MODELO = 'br.ermita.modelo';
+/** Pacote do Kotlin do hub e do molde, trocado pelo do app. */
+const MODELO = 'br.saile.ferramentas';
+/** Iguais aos do hub, byte a byte ou só com o pacote trocado. */
+const DO_HUB = [
+  ...['tsconfig.json', 'vitest.config.ts', 'playwright.config.ts', 'pnpm-workspace.yaml', '.gitattributes'],
+  ...['unused-assets', 'render-logo', 'gradle', 'test-android'].map((f) => `scripts/${f}.mjs`),
+  ...['build.gradle.kts', 'gradle.properties', 'gradlew', 'gradlew.bat', 'gradle/wrapper/gradle-wrapper.jar', 'gradle/wrapper/gradle-wrapper.properties', 'app/proguard-rules.pro'].map((f) => `android/${f}`),
+  ...['main/java/br/saile/ferramentas/RegrasArquivo.kt', 'test/java/br/saile/ferramentas/RegrasArquivoTest.kt', 'main/res/xml/file_paths.xml', 'main/res/mipmap-anydpi-v26/ic_launcher.xml', 'main/res/mipmap-anydpi-v26/ic_launcher_round.xml'].map((f) => `android/app/src/${f}`),
+];
 
 /** Arquivos de uma pasta, com o caminho relativo a ela. */
 const listar = (pasta) =>
@@ -35,7 +43,7 @@ function montar(id, app, destino) {
   const pasta = (de, para, tokens) => listar(`${raiz}${de}`).forEach((f) => por(`${raiz}${de}/${f}`, para ? `${para}/${f}` : f, tokens));
 
   for (const p of ['comum', `modulos/${id}`, 'tests/unit/comum', `tests/unit/${id}`, `tests/e2e/${id}`, `tests/e2e/__snapshots__/${id}`]) pasta(p, p);
-  for (const f of ['tests/e2e/ponte.ts', 'tsconfig.json', 'vitest.config.ts', 'playwright.config.ts', 'pnpm-workspace.yaml', '.gitattributes', 'scripts/unused-assets.mjs', 'scripts/render-logo.mjs']) por(`${raiz}${f}`, f);
+  for (const f of DO_HUB) por(`${raiz}${f}`, f, f.startsWith('android/'));
   for (const f of app.design) por(`${raiz}design/${f}`, `design/${f}`);
   por(`${raiz}design/${id}.png`, 'design/icone.png');
   // Por cima da base: o atualizador do app separado e o que é só deste app.

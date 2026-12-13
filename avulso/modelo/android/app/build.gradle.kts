@@ -26,11 +26,11 @@ val (vMajor, vMinor, vPatch) = webVersion.split(".").map { it.toInt() }
 require(vMinor in 0..99 && vPatch in 0..99) { "Versão $webVersion fora do padrão: minor e patch vão de 0 a 99." }
 
 android {
-    namespace = "br.ermita.modelo"
+    namespace = "br.saile.ferramentas"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "br.ermita.modelo"
+        applicationId = "br.saile.ferramentas"
         minSdk = 24
         targetSdk = 35
         versionCode = vMajor * 10000 + vMinor * 100 + vPatch

@@ -1,96 +1,74 @@
-import { GRUPO_ATUAL, guardarFoto, limparFotos } from '../comum/fotos';
+import { type FotoGravada, GRUPO_ATUAL, importarFotos } from '../comum/fotos';
 import { STORAGE_KEY } from '../modulos/__ID__/storage';
 
 /**
  * Traz o que a versão 1.0 gravou (formulário, histórico, fotos, tema): ela usava outras chaves e outros bancos. O
- * formato do estado é o mesmo, só com o número do WhatsApp a mais, que a leitura descarta. Roda até dar certo uma vez.
+ * formato do estado é o mesmo, só com o número do WhatsApp a mais, que a leitura descarta.
+ *
+ * Tudo ou nada: qualquer falha lança erro com o antigo intacto, e main.ts pergunta antes de abrir o app sem ele. O
+ * antigo só é apagado depois de o novo estar gravado no disco.
  */
 
-const ANTIGA = 'ermita_acionamento:v1';
+const ANTIGAS = 'ermita_acionamento:';
+const ANTIGA = `${ANTIGAS}v1`;
 const BANCO_ESTADO = 'ermita_acionamento_estado';
 const BANCO_FOTOS = 'ermita_acionamento';
 const FEITO = 'ferramentas:acionamento:migrado';
+/** IndexedDB travado não pode deixar a tela vazia para sempre. */
+const PRAZO_MS = 8000;
 
-/** Só se já existe: abrir um banco que não existe o criaria, então a criação é cancelada. */
-function abrirExistente(nome: string): Promise<IDBDatabase | null> {
+/** Lê da única loja do banco. null = o banco não existe (abrir o criaria: a criação é cancelada). */
+function ler<T>(nome: string, pedido: (loja: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') return resolve(null);
-    const req = indexedDB.open(nome);
+    setTimeout(() => reject(new Error(`${nome}: o armazenamento não respondeu`)), PRAZO_MS);
+    const abertura = indexedDB.open(nome);
     let nova = false;
-    req.onupgradeneeded = () => {
+    abertura.onupgradeneeded = () => {
       nova = true;
-      req.transaction!.abort();
+      abertura.transaction!.abort();
     };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => (nova ? resolve(null) : reject(req.error));
+    abertura.onerror = () => (nova ? resolve(null) : reject(abertura.error));
+    abertura.onsuccess = () => {
+      const db = abertura.result;
+      const tx = db.transaction(db.objectStoreNames[0]!, 'readonly');
+      const req = pedido(tx.objectStore(db.objectStoreNames[0]!));
+      tx.oncomplete = () => {
+        db.close();
+        resolve(req.result);
+      };
+      tx.onabort = () => {
+        db.close();
+        reject(tx.error);
+      };
+    };
   });
-}
-
-async function ler<T>(nome: string, pedido: (loja: IDBObjectStore) => IDBRequest): Promise<T | null> {
-  const db = await abrirExistente(nome);
-  if (!db) return null;
-  try {
-    const loja = db.objectStoreNames[0];
-    if (!loja) return null;
-    return await new Promise<T>((resolve, reject) => {
-      const req = pedido(db.transaction(loja, 'readonly').objectStore(loja));
-      req.onsuccess = () => resolve(req.result as T);
-      req.onerror = () => reject(req.error);
-    });
-  } finally {
-    db.close();
-  }
-}
-
-/** O estado mais novo: o do localStorage ou a cópia do IndexedDB, se ela tiver número maior. */
-async function estadoAntigo(): Promise<string | null> {
-  const local = localStorage.getItem(ANTIGA);
-  const copia = await ler<{ seq: number; json: string } | undefined>(BANCO_ESTADO, (l) => l.get('v1')).catch(() => null);
-  return copia && (local === null || copia.seq > (Number(localStorage.getItem(`${ANTIGA}:seq`)) || 0)) ? copia.json : local;
-}
-
-interface FotoAntiga {
-  blob: Blob;
-  grupo?: string;
-  ordem: number;
-}
-
-/** `comFormulario`: falso numa segunda tentativa (o formulário aberto já é outro; as fotos antigas não são dele). */
-async function trazerFotos(comFormulario: boolean): Promise<void> {
-  const fotos = (await ler<FotoAntiga[]>(BANCO_FOTOS, (l) => l.getAll())) ?? [];
-  const grupos = new Map<string, FotoAntiga[]>();
-  for (const f of fotos.sort((a, b) => a.ordem - b.ordem)) {
-    const grupo = f.grupo ?? GRUPO_ATUAL;
-    if (grupo !== GRUPO_ATUAL || comFormulario) grupos.set(grupo, [...(grupos.get(grupo) ?? []), f]);
-  }
-  for (const [grupo, lista] of grupos) {
-    await limparFotos(grupo); // sobra de uma tentativa interrompida no meio
-    for (const f of lista) await guardarFoto(f.blob, grupo);
-  }
 }
 
 export async function migrar(): Promise<void> {
   if (localStorage.getItem(FEITO)) return;
-  const primeira = localStorage.getItem(STORAGE_KEY) === null;
-  const estado = primeira ? await estadoAntigo() : null;
-  let completo = true;
-  try {
-    await trazerFotos(primeira);
-  } catch (erro) {
-    completo = false; // o banco antigo fica: tenta de novo na próxima abertura
-    console.error('Fotos da versão 1.0:', erro);
-  }
+  const local = localStorage.getItem(ANTIGA);
+  // A cópia do IndexedDB vale se estiver à frente do localStorage ou se ele sumiu.
+  const copia = await ler<{ seq: number; json: string } | undefined>(BANCO_ESTADO, (l) => l.get('v1'));
+  const estado = copia && (local === null || copia.seq > (Number(localStorage.getItem(`${ANTIGA}:seq`)) || 0)) ? copia.json : local;
+  const fotos = await ler<(Omit<FotoGravada, 'grupo'> & { grupo?: string })[]>(BANCO_FOTOS, (l) => l.getAll());
+
+  if (fotos) await importarFotos(fotos.map((f) => ({ ...f, grupo: f.grupo ?? GRUPO_ATUAL })));
   if (estado) localStorage.setItem(STORAGE_KEY, estado);
-  if (primeira) {
-    for (const k of ['theme', 'estilo']) {
-      const v = localStorage.getItem(`ermita_acionamento:${k}`);
-      if (v && v !== 'original') localStorage.setItem(`ferramentas:${k}`, v); // o tema "original" não existe mais
-    }
-    // O <head> já leu o tema antes de ele ser trazido.
-    const tema = localStorage.getItem('ferramentas:theme');
-    if (tema) document.documentElement.dataset.theme = tema;
+  const estilo = localStorage.getItem(`${ANTIGAS}estilo`);
+  if (estilo && estilo !== 'original') localStorage.setItem('ferramentas:estilo', estilo); // "original" não existe mais
+  const tema = localStorage.getItem(`${ANTIGAS}theme`);
+  if (tema) {
+    localStorage.setItem('ferramentas:theme', tema);
+    document.documentElement.dataset.theme = tema; // o <head> já leu o tema antes
   }
-  if (!completo) return;
   localStorage.setItem(FEITO, '1');
+
+  for (const k of Object.keys(localStorage)) if (k.startsWith(ANTIGAS)) localStorage.removeItem(k);
   if (typeof indexedDB !== 'undefined') for (const b of [BANCO_FOTOS, BANCO_ESTADO]) indexedDB.deleteDatabase(b);
+}
+
+/** Escolha da pessoa depois de uma falha: abre em branco e não tenta mais. O antigo continua no aparelho. */
+export function desistir(): void {
+  localStorage.setItem(FEITO, 'sem');
 }

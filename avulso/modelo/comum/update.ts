@@ -28,11 +28,13 @@ const LAST_CHECK_KEY = 'app:update-check';
 const RETORNO_MS = 60 * 60 * 1000;
 const TIMEOUT_MS = 10_000;
 
-function lastCheck(): number {
+/** Gravado há menos de RETORNO_MS. Data no futuro não conta: o relógio do celular esteve adiantado. */
+function haPouco(chave: string): boolean {
   try {
-    return Number(localStorage.getItem(LAST_CHECK_KEY)) || 0;
+    const passou = Date.now() - (Number(localStorage.getItem(chave)) || 0);
+    return passou >= 0 && passou < RETORNO_MS;
   } catch {
-    return 0;
+    return false;
   }
 }
 
@@ -49,16 +51,8 @@ class ApiError extends Error {}
 /** Resposta que não é a da API (Wi-Fi com página de login, proxy): há rede, mas o GitHub não foi alcançado. */
 class RespostaEstranha extends Error {}
 
+/** Última recusa do GitHub: vale até ao abrir, porque muitos celulares dividem o IP da operadora. */
 const API_ERROR_KEY = 'app:update-erro';
-
-/** O GitHub recusou há menos de RETORNO_MS (vale até ao abrir: muitos celulares dividem o IP da operadora). */
-function recusouHaPouco(): boolean {
-  try {
-    return Date.now() - (Number(localStorage.getItem(API_ERROR_KEY)) || 0) < RETORNO_MS;
-  } catch {
-    return false;
-  }
-}
 
 function marcaRecusa(recusou: boolean): void {
   try {
@@ -118,7 +112,7 @@ export function initUpdates(): void {
   };
   /** Versão nova encontrada nesta abertura do app (não consulta de novo até reabrir, salvo pelo botão do rodapé). */
   let available: UpdateInfo | null = null;
-  /** Versão sendo baixada/instalada: o andamento do Updater.kt fala dela, mesmo que uma consulta mude `available`. */
+  /** Versão sendo baixada: uma consulta no meio não apaga o "Baixando...". */
   let installing: UpdateInfo | null = null;
   /** Consulta em andamento, compartilhada: o toque em "Procurar atualização" espera a automática em vez de sumir. */
   let inflight: Promise<UpdateInfo | null> | null = null;
@@ -156,14 +150,14 @@ export function initUpdates(): void {
   // Andamento vindo do Updater.kt (download, permissão, instalador).
   window.addEventListener(UPDATE_EVENT, (ev) => {
     const { status, message } = (ev as CustomEvent<UpdateStatus>).detail;
-    const info = installing;
+    const info = installing ?? available;
     if (!info) return;
+    installing = null; // baixado: daqui em diante é com o Android (cancelar lá não pode travar o botão aqui)
     if (status === 'permission') {
       render(info, 'Permita "Instalar apps desconhecidos" para o __ROTULO__ e volte para o app: a instalação continua sozinha.');
     } else if (status === 'installing') {
       render(info, `Confirme a instalação da versão ${info.version} na janela do Android. O formulário e o histórico continuam no app.`);
     } else {
-      installing = null;
       showToast(message || 'Não foi possível baixar a atualização. Tente de novo.', 'error');
       render(info, offerText(info));
     }
@@ -173,8 +167,8 @@ export function initUpdates(): void {
   async function check(quando: 'abertura' | 'retorno' | 'manual'): Promise<void> {
     const manual = quando === 'manual';
     // Sem sinal não tenta. Ao voltar para o app: não repete se já achou versão nova ou consultou há pouco.
-    if (!manual && (!navigator.onLine || recusouHaPouco())) return;
-    if (quando === 'retorno' && (available || Date.now() - lastCheck() < RETORNO_MS)) return;
+    if (!manual && (!navigator.onLine || haPouco(API_ERROR_KEY))) return;
+    if (quando === 'retorno' && (available || haPouco(LAST_CHECK_KEY))) return;
     inflight ??= fetchUpdate().finally(() => (inflight = null));
     if (manual) setChecking(true);
     try {
@@ -184,7 +178,7 @@ export function initUpdates(): void {
       if (available) {
         if (installing) {
           // Não apaga o "Baixando..." de um download em curso; o toque ainda recebe resposta.
-          if (manual) showToast(`A versão ${installing.version} já está sendo baixada e instalada.`, 'info');
+          if (manual) showToast(`A versão ${installing.version} já está sendo baixada.`, 'info');
         } else if (manual) {
           placeBanner(true);
           render(available, offerText(available));

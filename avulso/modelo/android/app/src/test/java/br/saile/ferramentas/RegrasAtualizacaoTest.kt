@@ -1,4 +1,4 @@
-package br.ermita.modelo
+package br.saile.ferramentas
 
 import java.io.IOException
 import org.junit.Assert.assertEquals
@@ -30,7 +30,7 @@ class RegrasAtualizacaoTest {
 
     @Test
     fun `instala so APK deste app e de versao mais nova`() {
-        val app = "br.ermita.modelo"
+        val app = "br.saile.ferramentas"
         assertNull(RegrasAtualizacao.recusaApk(app, 10419, app, 10418))
         assertEquals("a versão baixada não é mais nova que a instalada", RegrasAtualizacao.recusaApk(app, 10418, app, 10418))
         assertEquals("a versão baixada não é mais nova que a instalada", RegrasAtualizacao.recusaApk(app, 10417, app, 10418))

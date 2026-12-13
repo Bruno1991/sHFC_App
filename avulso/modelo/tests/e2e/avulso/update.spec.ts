@@ -50,6 +50,10 @@ test('APK com versão nova no GitHub: aviso, Atualizar chama o Android e mostra 
   // "Agora não" some com o aviso sem atrapalhar o preenchimento.
   await page.getByRole('button', { name: 'Agora não' }).click();
   await expect(page.locator('#update-banner')).toBeHidden();
+
+  // Cancelou o instalador do Android: procurar de novo oferece outra vez, em vez de dizer que está baixando.
+  await page.locator('#btn-check-update').click();
+  await expect(page.locator('footer #btn-update')).toBeVisible();
 });
 
 test('"Procurar atualização" achando versão nova: o balão aparece no rodapé', async ({ page }) => {

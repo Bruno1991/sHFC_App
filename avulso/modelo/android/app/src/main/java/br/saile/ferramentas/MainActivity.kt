@@ -1,4 +1,4 @@
-package br.ermita.modelo
+package br.saile.ferramentas
 
 import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
@@ -183,6 +183,11 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         updater.resume() // voltou das configurações com "Instalar apps desconhecidos" liberado
+    }
+
+    override fun onDestroy() {
+        updater.sair()
+        super.onDestroy()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
