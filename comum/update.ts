@@ -72,6 +72,8 @@ function marcarConsulta(): void {
 export function initUpdates(): void {
   const footer = byId('app-version');
   footer.replaceChildren(`Versão ${__MODULO__.versao}`);
+  // Aqui e não em iniciar.ts: o app separado (avulso/) tem outro update.ts e não volta para o hub.
+  if (__MODULO__.id !== 'casca') footer.after(h('p', null, h('a', { href: '../../inicio/index.html', id: 'link-inicio', class: `${BTN_LINK} sobre-app underline` }, 'Ferramentas de Campo')));
   const bridge = androidBridge;
   if (!bridge) return;
 

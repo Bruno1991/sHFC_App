@@ -1,0 +1,22 @@
+{
+  "acionamento": {
+    "pasta": "Ermita_Acionamento_App",
+    "REPO": "Bruno1991/Ermita_Acionamento_App",
+    "PACOTE": "br.ermita.acionamento",
+    "ROTULO": "Acionamento",
+    "APK": "Acionamento",
+    "ENV": "ERMITA_ACIONAMENTO",
+    "PORTA": "4173",
+    "design": ["acionamento-manutencao-pagina.html"]
+  },
+  "trafo": {
+    "pasta": "Ermita_Diagnostico_Trafo_App",
+    "REPO": "Bruno1991/Ermita_Diagnostico_Trafo_App",
+    "PACOTE": "br.ermita.trafo",
+    "ROTULO": "Diagnóstico de Trafo",
+    "APK": "Diagnostico_de_Trafo",
+    "ENV": "ERMITA_TRAFO",
+    "PORTA": "4176",
+    "design": ["Diagnostico_Transformador_Atualizado.html"]
+  }
+}

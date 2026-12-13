@@ -43,6 +43,9 @@ node scripts/publicar.mjs trafo           # Release trafo-vX.Y.Z e o catálogo
 Para a casca: suba `casca/modulo.json`, `pnpm apk`, `pnpm pacote casca`, `node scripts/publicar.mjs casca`.
 Depois de publicar, faça commit do `catalogo/itens.json`.
 
+O Acionamento e o Diagnóstico de Transformador também existem como apps separados, cada um no seu repositório, gerados
+deste código com `pnpm avulsos`.
+
 ## Créditos
 
 © Saile Repo. Desenvolvimento: Elias Bruno Silva e Claude Code. Folha de Produção idealizada por Paulo Vitor Ferracini Silva.

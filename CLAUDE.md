@@ -53,6 +53,14 @@ catálogo de `http://127.0.0.1:8787`. Use `pacote.mjs <id> --teste`, sirva `rele
 - Trafo: corrente nominal pela fórmula, não pela tabela 115/230 de `design/Diagnostico_Transformador_Atualizado.html`,
   que superestima a nominal e esconde sobrecarga. Tensão nominal é só exemplo no campo, nunca valor preenchido.
 
+## Apps separados
+
+Acionamento e Trafo também são apps próprios (`../Ermita_Acionamento_App`, `../Ermita_Diagnostico_Trafo_App`), gerados
+daqui por `pnpm avulsos [id]` (`--conferir` só diz se algum ficou para trás). Nada se edita lá: a base e o módulo vêm
+dos mesmos arquivos do hub; o APK e o atualizador, de `avulso/modelo/`; o que é de um app só, de `avulso/<id>/` (no
+Acionamento, a migração dos dados da versão 1.0). **Mudou `comum/`, `modulos/acionamento` ou `modulos/trafo`: rode
+`pnpm avulsos` e `pnpm check` em cada um.** `comum/update.ts` é trocado na cópia: o que for só do hub fica nele.
+
 ## Módulo novo
 
 Pasta em `modulos/<id>/` com `modulo.json`, `index.html` e `main.ts` (copie os do trafo), ícone em `design/<id>.png` e

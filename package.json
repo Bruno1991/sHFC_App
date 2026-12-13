@@ -15,7 +15,8 @@
     "icons": "node scripts/icones.mjs",
     "logo": "node scripts/render-logo.mjs",
     "apk": "node scripts/build.mjs && node scripts/apk.mjs",
-    "pacote": "node scripts/pacote.mjs"
+    "pacote": "node scripts/pacote.mjs",
+    "avulsos": "node scripts/avulsos.mjs"
   },
   "engines": {
     "node": ">=22"
