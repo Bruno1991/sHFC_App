@@ -25,7 +25,7 @@ val (vMajor, vMinor, vPatch) = webVersion.split(".").map { it.toInt() }
 // Minor e patch até 99: acima disso duas versões teriam o mesmo versionCode (o Android recusaria a atualização).
 require(vMinor in 0..99 && vPatch in 0..99) { "Versão $webVersion fora do padrão: minor e patch vão de 0 a 99." }
 
-val releases = "https://github.com/Bruno1991/Ferramentas_de_Campo/releases/download/"
+val releases = "https://github.com/Bruno1991/sHFC_App/releases/download/"
 
 /** Chave pública que confere o catálogo (a privada assina em scripts/pacote.mjs e fica em C:\dev\.secrets). */
 val catalogoChave = file("catalogo-chave-publica.txt").readText().trim()

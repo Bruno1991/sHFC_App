@@ -14,7 +14,7 @@ const teste = args.includes('--teste');
 const id = args.find((a) => !a.startsWith('--'));
 if (!id) throw new Error('Uso: node scripts/pacote.mjs <casca|id do módulo> [--teste]');
 const a = alvo(id);
-const base = teste ? 'http://127.0.0.1:8787/' : 'https://github.com/Bruno1991/Ferramentas_de_Campo/releases/download/';
+const base = teste ? 'http://127.0.0.1:8787/' : 'https://github.com/Bruno1991/sHFC_App/releases/download/';
 const saida = `${raiz}release/${teste ? 'teste/' : ''}`;
 const ARQUIVO_ITENS = teste ? `${saida}itens.json` : `${raiz}catalogo/itens.json`;
 

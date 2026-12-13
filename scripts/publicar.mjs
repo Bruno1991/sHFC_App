@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { alvo, raiz } from './alvos.mjs';
 
-const REPO = 'Bruno1991/Ferramentas_de_Campo';
+const REPO = 'Bruno1991/sHFC_App';
 const a = alvo(process.argv[2] ?? '');
 const item = JSON.parse(readFileSync(`${raiz}catalogo/itens.json`, 'utf8'))[a.id];
 if (item?.versao !== a.versao) throw new Error(`O catálogo não tem ${a.id} ${a.versao}: rode \`node scripts/pacote.mjs ${a.id}\`.`);

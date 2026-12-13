@@ -7,7 +7,7 @@ e commits em pt-BR. **Publicar (push, Release) só com OK do usuário**: uma Rel
 
 ## Não edite aqui
 
-Quase tudo é copiado do hub por `pnpm avulsos __ID__`, rodado em `C:\dev\Ferramentas_de_Campo`, e a próxima cópia passa
+Quase tudo é copiado do hub por `pnpm avulsos __ID__`, rodado em `C:\dev\s_HFC_App`, e a próxima cópia passa
 por cima (inclusive deste arquivo). Mude na origem:
 
 | Aqui | Origem no hub |
