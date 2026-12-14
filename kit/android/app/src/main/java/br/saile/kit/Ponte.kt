@@ -26,6 +26,7 @@ import androidx.core.location.LocationManagerCompat
 import androidx.core.view.WindowCompat
 import org.json.JSONArray
 import java.io.File
+import java.io.OutputStream
 
 /** Foto da câmera esperando a página (o processo sobrevive à Activity; ver MainActivity e [Ponte.fotoPendente]). */
 object FotoPendente {
@@ -114,7 +115,6 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
             }
             error("permita o acesso ao armazenamento e toque em \"Baixar\" de novo (ou use \"Compartilhar\")")
         }
-        val bytes = decode(base64)
         val name = RegrasArquivo.safeName(fileName, ext)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             val resolver = activity.contentResolver
@@ -125,7 +125,7 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
             }
             val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: error("sem acesso a Downloads")
             try {
-                resolver.openOutputStream(uri)?.use { it.write(bytes) } ?: error("sem acesso a Downloads")
+                resolver.openOutputStream(uri)?.use { gravar(base64, it) } ?: error("sem acesso a Downloads")
                 values.clear()
                 values.put(MediaStore.Downloads.IS_PENDING, 0)
                 resolver.update(uri, values, null, null)
@@ -142,7 +142,8 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
         @Suppress("DEPRECATION")
         val dir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS).apply { mkdirs() }
         val livre = RegrasArquivo.nomeLivre(name) { File(dir, it).exists() }
-        File(dir, livre).writeBytes(bytes)
+        val arquivo = File(dir, livre)
+        runCatching { arquivo.outputStream().use { gravar(base64, it) } }.onFailure { arquivo.delete() }.getOrThrow()
         return livre
     }
 
@@ -223,7 +224,7 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
     private fun cachedFile(base64: String, name: String): Uri {
         val dir = File(activity.cacheDir, "pdf").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() } // só o PDF da vez fica no aparelho (tem dados do serviço)
-        val file = File(dir, name).apply { writeBytes(decode(base64)) }
+        val file = File(dir, name).apply { outputStream().use { gravar(base64, it) } }
         return activity.shareableUri(file)
     }
 
@@ -260,7 +261,15 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
         }
 
     private companion object {
-        fun decode(base64: String): ByteArray = Base64.decode(base64, Base64.DEFAULT)
+        /** Múltiplo de 4: cada pedaço de base64 se decodifica sozinho. */
+        const val PEDACO = 256 * 1024
+
+        /** Aos pedaços: um PDF com 30 fotos inteiro na memória, em texto e em bytes, derruba o app em celular modesto. */
+        fun gravar(base64: String, saida: OutputStream) {
+            for (i in base64.indices step PEDACO) {
+                saida.write(Base64.decode(base64.substring(i, minOf(i + PEDACO, base64.length)), Base64.DEFAULT))
+            }
+        }
     }
 }
 

@@ -61,5 +61,8 @@ export async function blobToBase64(blob: Blob): Promise<string> {
 }
 
 export function base64ParaBlob(base64: string, type: string): Blob {
-  return new Blob([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], { type });
+  const binario = atob(base64);
+  const bytes = new Uint8Array(binario.length); // laço simples: a foto da câmera tem milhões de bytes
+  for (let i = 0; i < bytes.length; i++) bytes[i] = binario.charCodeAt(i);
+  return new Blob([bytes], { type });
 }

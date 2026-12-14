@@ -7,6 +7,9 @@ import java.net.UnknownHostException
 import java.util.zip.ZipException
 import javax.net.ssl.SSLException
 
+/** O GitHub respondeu, mas não com o arquivo. */
+class RespostaHttp(val codigo: Int) : IllegalStateException("o GitHub respondeu $codigo")
+
 /** Regras do atualizador sem nada do Android (testadas em src/test): o que o [Updater] aceita baixar e instalar. */
 object RegrasAtualizacao {
     /** Só arquivo do tipo esperado, das Releases do próprio repositório (outro site ou outro repositório: recusa). */
@@ -23,6 +26,9 @@ object RegrasAtualizacao {
         versaoBaixada <= versaoInstalada -> "a versão baixada não é mais nova que a instalada"
         else -> null
     }
+
+    /** A busca num repositório falhou? Sem Release (ou Release antiga, sem publicacao.json) é 404: não há nada novo, e só. */
+    fun falhaDaProcura(e: Exception): String? = if (e is RespostaHttp && e.codigo == 404) null else motivo(e)
 
     /** Motivo em português: as exceções de rede do Java vêm em inglês ("Unable to resolve host..."). */
     fun motivo(e: Exception): String = when (e) {

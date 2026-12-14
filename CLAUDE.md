@@ -52,8 +52,9 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
   sai; método novo exige subir o hub e o `cascaMin` no `app.json` de quem o usa.
 - Um módulo pode voltar de versão sozinho: formato gravado novo tem de ser legível pela versão anterior (acrescente
   campos opcionais; não mude `versao` do estado nem o sentido de um campo).
-- No hub a origem é compartilhada: toda chave e todo banco levam o id do módulo (`ferramentas:<id>:...`). Só tema, estilo e
-  os resumos do histórico são comuns.
+- No hub a origem é compartilhada: toda chave e todo banco levam o id do módulo (`ferramentas:<id>:...`). São comuns
+  só o tema, o estilo, os resumos do histórico, a hora da última consulta e o banco do espelho (`ferramentas`, uma chave por
+  módulo, que fica na versão 1 para sempre).
 - `pronto()` (em `iniciar.ts`) só depois de a tela abrir: é o que confirma a versão. Não antecipe.
 - O atalho na tela do celular depende do nome `<pacote>.MainActivity` (o `activity-alias` do manifesto): não mude.
 

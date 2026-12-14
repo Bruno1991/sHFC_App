@@ -10,6 +10,7 @@
  * como no modelo original.
  */
 
+import { conexao } from './banco';
 import { novoId } from './id';
 
 export interface Foto {
@@ -31,29 +32,7 @@ export interface FotoGravada extends Foto {
   ordem: number;
 }
 
-let conexao: Promise<IDBDatabase | null> | null = null;
-
-function abrir(): Promise<IDBDatabase | null> {
-  conexao ??= new Promise((resolve) => {
-    try {
-      if (typeof indexedDB === 'undefined') return resolve(null);
-      const req = indexedDB.open(BANCO, 1);
-      req.onupgradeneeded = () => {
-        req.result.createObjectStore(LOJA, { keyPath: 'id' }).createIndex(INDICE, INDICE);
-      };
-      req.onsuccess = () => {
-        // O navegador pode fechar o banco por conta própria (pouco espaço): a próxima operação abre de novo.
-        req.result.onclose = () => (conexao = null);
-        resolve(req.result);
-      };
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
-  });
-  return conexao;
-}
+const { abrir } = conexao(BANCO, (db) => db.createObjectStore(LOJA, { keyPath: 'id' }).createIndex(INDICE, INDICE));
 
 /** Sem IndexedDB: o mesmo armazenamento, em memória. */
 const memoria = new Map<string, FotoGravada>();

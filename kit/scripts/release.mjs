@@ -11,7 +11,7 @@
 //   pnpm release minor "texto"          # sobe minor (ex.: 1.0.0 -> 1.1.0)
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { ehHub, lerApp, raiz as root } from './app.mjs';
+import { arquivosDaRelease, lerApp, raiz as root } from './app.mjs';
 
 const app = lerApp();
 const pkgPath = `${root}package.json`;
@@ -101,7 +101,7 @@ try {
   restaurar('Falha na validação/build', err.exitCode);
 }
 
-const arquivos = [`${app.android.apk}-${nextVersion}.apk`, ...(ehHub(app) ? [] : [`${app.id}-${nextVersion}.zip`]), 'publicacao.json'].map((f) => `release/${f}`);
+const arquivos = Object.values(arquivosDaRelease({ ...app, versao: nextVersion })).filter(Boolean).map((f) => `release/${f}`);
 
 console.log('\n[3/4] Commitando e enviando para o GitHub...');
 if (mudou) {

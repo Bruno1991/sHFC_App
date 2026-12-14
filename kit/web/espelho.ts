@@ -7,6 +7,9 @@
  * Sem IndexedDB (testes de unidade, navegador antigo) tudo aqui vira no-op.
  */
 
+import { conexao } from './banco';
+
+/** Comum a todos os módulos: a versão (1) e a loja não podem mudar, senão um módulo com kit antigo não abre mais o banco. */
 const BANCO = 'ferramentas';
 const LOJA = 'estado';
 
@@ -21,30 +24,7 @@ export function espelhoMaisNovo(local: number, espelho: Gravacao | null): espelh
   return !!espelho && espelho.seq > local && typeof espelho.json === 'string';
 }
 
-let banco: Promise<IDBDatabase | null> | null = null;
-
-function abrir(): Promise<IDBDatabase | null> {
-  banco ??= new Promise((resolve) => {
-    try {
-      if (typeof indexedDB === 'undefined') return resolve(null);
-      const req = indexedDB.open(BANCO, 1);
-      req.onupgradeneeded = () => req.result.createObjectStore(LOJA);
-      req.onsuccess = () => {
-        // O navegador pode fechar o banco por conta própria (pouco espaço): a próxima gravação abre de novo.
-        req.result.onclose = () => {
-          banco = null;
-          gravando = false;
-        };
-        resolve(req.result);
-      };
-      req.onerror = () => resolve(null);
-      req.onblocked = () => resolve(null);
-    } catch {
-      resolve(null);
-    }
-  });
-  return banco;
-}
+const banco = conexao(BANCO, (db) => db.createObjectStore(LOJA), () => (gravando = false));
 
 /** A gravação mais nova ainda não enviada ao banco, e se há uma em andamento. */
 let pendente: Gravacao | null = null;
@@ -58,7 +38,7 @@ export function gravarEspelho(chave: string, g: Gravacao): void {
   pendente = g;
   if (gravando) return;
   gravando = true;
-  void abrir().then((db) => {
+  void banco.abrir().then((db) => {
     const proxima = pendente;
     pendente = null;
     const fim = () => {
@@ -72,7 +52,7 @@ export function gravarEspelho(chave: string, g: Gravacao): void {
       tx.onabort = fim; // ex.: cota cheia
       tx.objectStore(LOJA).put(proxima, chave);
     } catch {
-      banco = null; // banco fechado: o localStorage continua valendo e a próxima gravação abre de novo
+      banco.esquecer(); // banco fechado: o localStorage continua valendo e a próxima gravação abre de novo
       fim();
     }
   });
@@ -82,7 +62,7 @@ export function gravarEspelho(chave: string, g: Gravacao): void {
 const ESPERA_MS = 4000;
 
 export function lerEspelho(chave: string): Promise<Gravacao | null> {
-  const leitura = abrir().then(
+  const leitura = banco.abrir().then(
     (db) =>
       new Promise<Gravacao | null>((resolve) => {
         if (!db) return resolve(null);

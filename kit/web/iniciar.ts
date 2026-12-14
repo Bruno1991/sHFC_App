@@ -11,6 +11,10 @@ import { initUpdates } from './update';
 export function iniciar(abrir: () => void | Promise<void>): void {
   initTheme(byId('theme-toggle'), byId('estilo-toggle'));
   initUpdates();
+  // Ao voltar, o Android pode mostrar a página como estava na memória: o tema trocado em outra não apareceria nela.
+  window.addEventListener('pageshow', (ev) => {
+    if (ev.persisted) location.reload();
+  });
   void Promise.resolve()
     .then(abrir)
     .then(() => androidBridge?.pronto(__MODULO__.id, __MODULO__.versao))

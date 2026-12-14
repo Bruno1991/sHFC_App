@@ -155,6 +155,17 @@ test('Procurar atualização: responde ao toque; a automática espera uma hora e
   await expect(page.locator('.balao').last()).toHaveText('Sem internet agora.');
 });
 
+test('a busca falhou num repositório, mas outro trouxe versão nova para esta página: ela é oferecida', async ({ page }) => {
+  await ponte(page, INSTALADAS);
+  await page.goto('/m/trafo/index.html');
+  await page.evaluate((n) => {
+    (window as unknown as { estadoAndroid: Estado }).estadoAndroid.modulos.find((m) => m.id === 'trafo')!.nova = n;
+  }, NOVA);
+  await page.locator('#btn-check-update').click();
+  await evento(page, { tipo: 'procura', ok: false, erro: 'Não foi possível procurar atualização: o GitHub respondeu 503.' });
+  await expect(page.getByTestId('update-text')).toContainText('Nova versão 1.1.0');
+});
+
 test('a casca se atualiza pelo instalador do Android, passo a passo', async ({ page }) => {
   await ponte(page, { casca: { ...NO_HUB.casca, nova: { versao: '1.0.1', tamanho: 4_500_000 } }, modulos: [mod('trafo', 'Trafo', { exigeCasca: true })] });
   await page.goto('/inicio/index.html');

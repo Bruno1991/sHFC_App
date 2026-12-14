@@ -30,9 +30,8 @@ export function h<K extends keyof HTMLElementTagNameMap>(
       el.setAttribute(key, value === true ? '' : String(value));
     }
   }
-  // Campos de texto sempre em maiúsculas: o teclado do celular abre com o caps lock (o texto é convertido por
-  // forceUppercase, mesmo que o teclado ignore o pedido).
-  if (isTextField(el)) el.setAttribute('autocapitalize', 'characters');
+  // Com forceUppercase, o teclado do celular já abre com o caps lock (o texto é convertido mesmo que ele ignore o pedido).
+  if ('maiusculas' in document.documentElement.dataset && isTextField(el)) el.setAttribute('autocapitalize', 'characters');
   append(el, children);
   return el;
 }
@@ -45,8 +44,10 @@ function isTextField(el: unknown): el is HTMLInputElement | HTMLTextAreaElement 
 /**
  * Tudo o que é digitado nos campos de texto vira maiúsculas (nomes, equipe, respostas...), mantendo o cursor no lugar.
  * Escuta na captura: corre antes do onInput do campo, que já recebe o texto convertido.
+ * Chame antes de montar a tela: a marca no <html> liga também a caixa alta dos campos (styles.css) e a do teclado (`h`).
  */
 export function forceUppercase(root: Document = document): void {
+  root.documentElement.dataset.maiusculas = '';
   const upper = (el: EventTarget | null) => {
     if (!isTextField(el) || el.value === el.value.toUpperCase()) return;
     const { selectionStart, selectionEnd } = el;
@@ -184,10 +185,10 @@ export const ESCOLHA_NAO = 'border-fg bg-fg text-app shadow-lg';
 /** Escolha entre opções (SIM/NÃO, Solo/Dupla): cor de fundo e borda vêm de quem usa, conforme o estado. */
 export const BTN_CHOICE = 'escolha flex items-center justify-center gap-2 rounded-xl border-2 font-extrabold transition-all';
 
-/** Marca ou desmarca um botão BTN_CHOICE de um grupo em que só um vale (Solo/Dupla, Comercial/Ocorrência). */
-export function marcarEscolha(b: HTMLElement, on: boolean): void {
+/** Marca ou desmarca um botão BTN_CHOICE (Solo/Dupla, SIM/NÃO); `marcada`: as cores dele marcado, se não as comuns. */
+export function marcarEscolha(b: HTMLElement, on: boolean, marcada = ESCOLHA_ON): void {
   b.setAttribute('aria-pressed', String(on));
-  for (const c of ESCOLHA_ON.split(' ')) b.classList.toggle(c, on);
+  for (const c of marcada.split(' ')) b.classList.toggle(c, on);
   for (const c of ESCOLHA_OFF.split(' ')) b.classList.toggle(c, !on);
 }
 

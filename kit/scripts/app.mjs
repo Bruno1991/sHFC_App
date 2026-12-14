@@ -20,3 +20,10 @@ export const ehHub = (app) => app.id === 'casca';
 
 /** O que a tela mostra do app (modulo.json do pacote e publicacao.json). */
 export const ficha = ({ id, nome, descricao, dono, ordem, versao, cascaMin }) => ({ id, nome, descricao, dono, ordem, versao, cascaMin });
+
+/** Os arquivos da Release em release/ (`modulo`: só os apps têm). Os celulares baixam por estes nomes: não mude. */
+export const arquivosDaRelease = (app) => ({
+  apk: `${app.android.apk}-${app.versao}.apk`,
+  modulo: ehHub(app) ? null : `${app.id}-${app.versao}.zip`,
+  publicacao: 'publicacao.json',
+});

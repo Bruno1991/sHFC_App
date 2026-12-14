@@ -14,7 +14,6 @@ import android.util.Log
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.io.IOException
 import java.io.OutputStream
 import java.net.HttpURLConnection
 import java.net.URL
@@ -72,26 +71,29 @@ class Updater(private val app: Context, private val modulos: Modulos, private va
     fun procurar() {
         if (!ocupados.add(PROCURA)) return
         emSegundoPlano(PROCURA, { JSONObject().put("tipo", "procura") }, "Não foi possível procurar atualização") {
-            consultar(BuildConfig.ID, BuildConfig.REPO)
-            for (a in apps()) consultar(a.id, a.repo)
+            // O hub primeiro: a publicação dele traz a lista. Os apps, todos ao mesmo tempo.
+            val falhas = ConcurrentHashMap<String, String>()
+            consultar(BuildConfig.ID, BuildConfig.REPO)?.let { falhas[BuildConfig.ID] = it }
+            apps().map { a -> thread { consultar(a.id, a.repo)?.let { falhas[a.id] = it } } }.forEach { it.join() }
+            falhas.values.firstOrNull()?.let { error(it) }
         }
     }
 
     /**
-     * Um repositório sem Release, ou com uma publicação que não confere, não impede de ver os outros: fica valendo o que
-     * já se sabia dele. Falta de internet (IOException) encerra a procura com o aviso.
+     * Devolve o motivo da falha, ou null. Um repositório que falha não impede de ver os outros (fica valendo o que já se
+     * sabia dele), mas a procura avisa: dizer "você já está na versão mais recente" seria mentira.
      */
-    private fun consultar(id: String, repo: String) {
+    private fun consultar(id: String, repo: String): String? {
         val url = "${BuildConfig.SITE}$repo/releases/latest/download/publicacao.json"
-        try {
+        return try {
             val texto = ByteArrayOutputStream().also { baixar(url, MAX_PUBLICACAO, it) }.toString("UTF-8")
             publicacoes[id] = abrir(id, repo, texto)
             pasta.mkdirs()
             File(pasta, "$id.json").writeText(texto)
-        } catch (e: IOException) {
-            throw e
+            null
         } catch (e: Exception) {
             Log.w("Updater", "$repo: ${e.message}")
+            RegrasAtualizacao.falhaDaProcura(e)
         }
     }
 
@@ -214,7 +216,7 @@ class Updater(private val app: Context, private val modulos: Modulos, private va
             useCaches = false
         }
         try {
-            if (conn.responseCode != HttpURLConnection.HTTP_OK) error("o GitHub respondeu ${conn.responseCode}")
+            if (conn.responseCode != HttpURLConnection.HTTP_OK) throw RespostaHttp(conn.responseCode)
             // Sinal que pinga poucos bytes nunca estoura o readTimeout: o download inteiro também tem prazo.
             val prazo = SystemClock.elapsedRealtime() + DOWNLOAD_MAX_MS
             var total = 0L

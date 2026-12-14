@@ -33,4 +33,11 @@ class RegrasAtualizacaoTest {
         assertEquals("a conexão caiu ou falta espaço no celular", RegrasAtualizacao.motivo(java.io.IOException("ENOSPC")))
         assertEquals("o download veio incompleto", RegrasAtualizacao.motivo(IllegalStateException("o download veio incompleto")))
     }
+
+    @Test
+    fun `procura - sem Release nao e falha, GitHub fora do ar e`() {
+        assertEquals(null, RegrasAtualizacao.falhaDaProcura(RespostaHttp(404)))
+        assertEquals("o GitHub respondeu 503", RegrasAtualizacao.falhaDaProcura(RespostaHttp(503)))
+        assertEquals("sem internet ou sinal fraco", RegrasAtualizacao.falhaDaProcura(UnknownHostException("Unable to resolve host")))
+    }
 }

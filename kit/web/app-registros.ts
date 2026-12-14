@@ -2,7 +2,7 @@ import type { Arquivo } from './arquivos';
 import type { KeyValueStore } from './armazem';
 import { byId, CALLOUT, h, pausarToques } from './dom';
 import type { Gravacao } from './espelho';
-import { confirmModal, showToast } from './feedback';
+import { confirmModal, EVENTO_JANELA, isModalOpen, showToast } from './feedback';
 import { copiarFotos, GRUPO_ATUAL, limparFotos, listarFotos, manterSoGrupos, moverFotos } from './fotos';
 import { criarHistorico } from './historico';
 import { novoId } from './id';
@@ -12,12 +12,13 @@ import type { FotoPdf } from './pdf-base';
 import { criarPersistencia } from './persistir';
 import { type criarRegistros, type Estado, type Formulario, idsGravados, reabrirDados, type Registro, removerRegistro, saiAoFinalizar } from './registros';
 import { gravarResumo } from './resumo';
+import { dataHoraBR } from './texto';
 import { prenderVoltar } from './voltar';
 
 /** O que o controlador entrega à tela do formulário. A tela guarda o próprio estado e avisa cada alteração. */
 export interface TelaProps<D> {
   inicial: D;
-  /** Corrigindo um registro do histórico ("Editar"): a tela avisa no topo. */
+  /** Corrigindo um registro do histórico ("Editar"); o aviso no topo já vem daqui. */
   reaberta: Registro<D> | null;
   fotos: PainelFotos;
   onChange: (d: D) => void;
@@ -65,6 +66,7 @@ export function startRegistros<D>(p: Props<D>): void {
   /** Abortado ao redesenhar a tela: o que ela deixou em andamento (anexar fotos) não volta. */
   let tela = new AbortController();
   let fotosNoFormulario = 0;
+  let fotos: PainelFotos;
   /**
    * Finalizar, Editar ou Limpar em andamento (esperam o IndexedDB): um segundo toque nesse meio-tempo não repete a
    * ação (um "Finalizar" duplo guardaria o formulário já em branco).
@@ -98,11 +100,13 @@ export function startRegistros<D>(p: Props<D>): void {
     tela = new AbortController();
     const { signal } = tela;
     byId('badge-status').textContent = data.reaberta ? `Corrigindo: ${textos.identificacao(data.reaberta.dados)}` : `Novo ${textos.nome}`;
+    fotos = painelFotos(signal, (n) => (fotosNoFormulario = n));
     p.root.replaceChildren(
+      ...avisoDeCorrecao(),
       p.tela({
         inicial: data.rascunho,
         reaberta: data.reaberta,
-        fotos: painelFotos(signal, (n) => (fotosNoFormulario = n)),
+        fotos,
         onChange: (d) => {
           if (signal.aborted) return; // já finalizado ou limpo, só falta redesenhar: a tecla não traz o antigo de volta
           data.rascunho = d;
@@ -112,6 +116,19 @@ export function startRegistros<D>(p: Props<D>): void {
         onFinalizar: finalizar,
       }),
     );
+  }
+
+  function avisoDeCorrecao(): HTMLElement[] {
+    const r = data.reaberta;
+    if (!r) return [];
+    const quem = `${textos.identificacao(r.dados)}, finalizado em ${dataHoraBR(new Date(r.finalizadoEm))}`;
+    return [
+      h(
+        'div',
+        { class: `${CALLOUT.warning} mb-6`, role: 'status', 'data-testid': 'corrigindo' },
+        `Corrigindo o ${textos.nome} (${quem}). Toque em "${textos.botaoFinalizar}" para guardar a correção, ou em "Limpar" para descartá-la.`,
+      ),
+    ];
   }
 
   const aoTopo = () => window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -167,6 +184,8 @@ export function startRegistros<D>(p: Props<D>): void {
    */
   async function finalizarAgora(): Promise<void> {
     if (p.formulario.estaVazio(data.rascunho)) return; // já finalizado (a tela ainda não tinha sido redesenhada)
+    if (fotos.ocupado()) showToast('Guardando as fotos antes de finalizar...', 'info');
+    await fotos.prontas();
     const id = novoId();
     tela.abort(); // nada mais entra no formulário que está saindo
     let semFotos: string[] = [];
@@ -224,6 +243,10 @@ export function startRegistros<D>(p: Props<D>): void {
    * base64 passam de 25 MB: guardar um por registro pesaria na WebView).
    */
   let memo: { r: Registro<D>; pdf: Arquivo } | null = null;
+
+  document.addEventListener(EVENTO_JANELA, () => {
+    if (!isModalOpen()) memo = null; // com a janela fechada, só ocuparia a memória de que a câmera precisa
+  });
 
   async function montarPdf(r: Registro<D>): Promise<Arquivo> {
     const [mod, salvas] = await Promise.all([p.carregarPdf(), listarFotos(r.id)]);

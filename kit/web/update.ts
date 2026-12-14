@@ -157,11 +157,12 @@ export function initUpdates(): void {
     const porToque = manual;
     manual = false;
     ocupado(false);
-    if (!a.ok) {
+    // Um repositório que não respondeu não esconde a versão nova que os outros trouxeram.
+    if (a.ok) marcarConsulta();
+    else if (!novaDaqui()) {
       if (porToque) showToast(a.erro || 'Não foi possível procurar atualização agora.', 'warning');
       return;
     }
-    marcarConsulta();
     if (instalando) {
       if (porToque) showToast(`A versão ${instalando.versao} já está sendo baixada.`, 'info');
       return;

@@ -1,7 +1,7 @@
 // Monta o APK com o dist/ atual. O hub leva a tela inicial e os módulos embutidos; um app separado leva só ele mesmo.
 // `--teste`: app ao lado do oficial (pacote .teste), que procura atualização em http://127.0.0.1:8787.
 import { cpSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { ehHub, lerApp, raiz } from './app.mjs';
+import { arquivosDaRelease, ehHub, lerApp, raiz } from './app.mjs';
 import { soNavegador } from './arquivos.mjs';
 import { gradle, prepararAndroid } from './gradle.mjs';
 
@@ -23,6 +23,7 @@ const status = gradle([tipo === 'debug' ? 'assembleDebug' : 'assembleRelease']);
 if (status !== 0) process.exit(status);
 if (!existsSync(`${out}/app-${tipo}.apk`)) throw new Error(`APK sem assinatura: configure ${app.android.chave}_KEYSTORE_FILE/_PASSWORD e ${app.android.chave}_KEY_ALIAS/_PASSWORD no .env.`);
 mkdirSync(`${raiz}release`, { recursive: true });
-const destino = `${raiz}release/${app.android.apk}-${app.versao}${tipo === 'debug' ? '-teste' : ''}.apk`;
+const { apk } = arquivosDaRelease(app);
+const destino = `${raiz}release/${tipo === 'debug' ? apk.replace('.apk', '-teste.apk') : apk}`;
 cpSync(`${out}/app-${tipo}.apk`, destino);
 console.log(`APK pronto: ${destino}`);

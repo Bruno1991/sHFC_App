@@ -26,8 +26,9 @@ export function prenderVoltar(prende: () => boolean = () => false, voltar: () =>
   }
 
   window.ferramentasBack = () => {
-    if (!isModalOpen()) return false;
-    closeModal();
+    if (isModalOpen()) closeModal();
+    else if (entrada) history.back(); // o popstate chama o voltar() da tela; sem isto, o APK separado fecharia o app
+    else return false;
     return true;
   };
   document.addEventListener(EVENTO_JANELA, sincronizar);

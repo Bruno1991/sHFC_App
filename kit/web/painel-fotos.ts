@@ -11,6 +11,10 @@ const MAX_FOTOS = 30;
 export interface PainelFotos {
   /** Cartão "Fotos" para a tela pôr onde quiser. */
   elemento: HTMLElement;
+  /** Alguma foto escolhida ainda está sendo reduzida ou guardada. */
+  ocupado: () => boolean;
+  /** Quando todas as escolhidas até agora estiverem guardadas: finalizar antes disso as perderia. */
+  prontas: () => Promise<void>;
 }
 
 interface FotoNaTela extends Foto {
@@ -44,15 +48,28 @@ export function painelFotos(signal: AbortSignal, onFotos: (n: number) => void): 
     contar();
   }
 
-  async function anexar(arquivos: Blob[]): Promise<void> {
+  let pendentes = 0;
+  let fila: Promise<void> = Promise.resolve();
+
+  /** Uma seleção por vez, na ordem em que foram feitas. */
+  function anexar(arquivos: Blob[]): void {
+    pendentes++;
+    fila = fila
+      .then(() => guardar(arquivos))
+      .catch(() => undefined)
+      .finally(() => pendentes--);
+  }
+
+  async function guardar(arquivos: Blob[]): Promise<void> {
     for (const arquivo of arquivos) {
+      if (signal.aborted) return;
       if (!arquivo.type.startsWith('image/')) continue;
       if (fotos.length >= MAX_FOTOS) {
         showToast(`No máximo ${MAX_FOTOS} fotos.`, 'warning');
         break;
       }
       const blob = await reduzirImagem(arquivo);
-      if (signal.aborted) return; // "Limpar" (ou Finalizar) no meio: o resto não entra
+      if (signal.aborted) return; // "Limpar" no meio: o resto não entra
       let foto: Foto;
       try {
         foto = await guardarFoto(blob, GRUPO_ATUAL);
@@ -81,20 +98,20 @@ export function painelFotos(signal: AbortSignal, onFotos: (n: number) => void): 
   /** Foto que a câmera entregou depois de o Android fechar e reabrir o app, sem ninguém esperando a resposta. */
   function pegarPendente(): void {
     const base64 = androidBridge?.fotoPendente();
-    if (base64) void anexar([base64ParaBlob(base64, 'image/jpeg')]);
+    if (base64) anexar([base64ParaBlob(base64, 'image/jpeg')]);
   }
 
   function seletor(id: string, node: IconNode, texto: string, attrs: Record<string, string | boolean>): HTMLElement[] {
     const input = h('input', { type: 'file', id, accept: 'image/*', hidden: true, ...attrs });
     input.addEventListener('change', () => {
-      void anexar([...(input.files ?? [])]);
+      anexar([...(input.files ?? [])]);
       input.value = '';
     });
     return [h('button', { type: 'button', class: btn('neutral'), onClick: () => input.click() }, icon(node, 'w-5 h-5 shrink-0'), texto), input];
   }
 
   desenhar();
-  void listarFotos(GRUPO_ATUAL)
+  const carregadas = listarFotos(GRUPO_ATUAL)
     .then((salvas) => {
       if (signal.aborted) return;
       // As salvas vêm antes; as anexadas enquanto a lista não chegava (já gravadas, ids iguais) não se repetem.
@@ -112,6 +129,8 @@ export function painelFotos(signal: AbortSignal, onFotos: (n: number) => void): 
   });
 
   return {
+    ocupado: () => pendentes > 0,
+    prontas: () => carregadas.then(() => fila),
     elemento: secao(
       'Fotos',
       Camera,

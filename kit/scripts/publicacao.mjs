@@ -4,7 +4,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { zipSync } from 'fflate';
-import { ehHub, ficha, lerApp, raiz } from './app.mjs';
+import { arquivosDaRelease, ficha, lerApp, raiz } from './app.mjs';
 import { soNavegador } from './arquivos.mjs';
 import { assinar, sha256 } from './assinatura.mjs';
 
@@ -35,17 +35,16 @@ const destino = teste ? `${teste}/${app.repo}/releases/download/${tag}/` : `${ra
 const item = (nome, bytes) => ({ url: `${site}${nome}`, tamanho: bytes.length, sha256: sha256(bytes) });
 
 const dados = ficha(app);
-if (ehHub(app)) dados.apps = JSON.parse(readFileSync(`${raiz}apps.json`, 'utf8'));
+const { apk, modulo, publicacao } = arquivosDaRelease(app);
+if (!modulo) dados.apps = JSON.parse(readFileSync(`${raiz}apps.json`, 'utf8'));
 else {
-  const nome = `${app.id}-${app.versao}.zip`;
   const zip = empacotar();
-  gravar(`${destino}${nome}`, zip);
-  dados.modulo = item(nome, zip);
+  gravar(`${destino}${modulo}`, zip);
+  dados.modulo = item(modulo, zip);
 }
-const apk = `${app.android.apk}-${app.versao}.apk`;
 if (!teste) {
   if (!existsSync(`${raiz}release/${apk}`)) throw new Error(`Falta release/${apk}: rode \`pnpm apk\`.`);
   dados.apk = item(apk, readFileSync(`${raiz}release/${apk}`));
 }
-gravar(teste ? `${teste}/${app.repo}/releases/latest/download/publicacao.json` : `${destino}publicacao.json`, assinar(dados));
+gravar(teste ? `${teste}/${app.repo}/releases/latest/download/${publicacao}` : `${destino}${publicacao}`, assinar(dados));
 console.log(`${app.id} ${app.versao}: publicacao.json assinado${dados.modulo ? `, módulo de ${Math.ceil(dados.modulo.tamanho / 1024)} KB` : ''}.`);
