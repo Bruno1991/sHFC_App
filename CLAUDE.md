@@ -43,7 +43,7 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
 
 ## Regras que não aparecem num arquivo só
 
-- **No hub, o topo de toda página tem só histórico, tema e dia/noite, nessa ordem, sem logo nem título** (há teste). A
+- **No hub, o topo de toda página tem só histórico, tema e dia/noite, nessa ordem, sem logo nem título** (há teste); no tema XP, só claro, o dia/noite some. A
   Folha separada mantém o logo e o nome no topo, como foi publicada (`mostrarMarca` no `main.ts` dela).
 - **Botões, escolhas, cartões e rótulos são só os de `kit/web/dom.ts`**, em todos os apps: sem caixa nativa, pílula nem
   estilo próprio. As ações são as de `kit/web/acoes.ts` (Finalizar, Copiar, Limpar) no fim do formulário, nunca fixas.

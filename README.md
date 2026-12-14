@@ -9,7 +9,7 @@ versão nova do Diagnóstico de Transformador, só ele é baixado (cerca de 0,5 
 | Acionamento de Manutenção | Acionamento com fotos em PDF e em texto para copiar | Ermita App |
 | Diagnóstico de Transformador | Carregamento, equilíbrio de fases, tensão e TAP, com PDF | Ermita App |
 
-No topo de toda tela há só três botões: histórico, tema e dia/noite. O histórico guarda o que foi finalizado, com
+No topo de toda tela há só três botões: histórico, tema e dia/noite (este some no tema Windows XP, que só tem o claro). O histórico guarda o que foi finalizado, com
 Baixar PDF, Abrir, Compartilhar, Editar e Excluir.
 
 ## Como a atualização funciona

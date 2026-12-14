@@ -4,7 +4,7 @@
  * declarando apenas os .woff2 latinos aqui, o Vite empacota só o necessário (cacheado pelo service worker e APK).
  */
 
-/* Windows XP (fallback offline no Android para Tahoma / Trebuchet MS, SIL OFL 1.1). */
+/* Windows XP (fallback offline no Android para Tahoma, SIL OFL 1.1). */
 @font-face {
   font-family: 'PT Sans';
   font-style: normal;

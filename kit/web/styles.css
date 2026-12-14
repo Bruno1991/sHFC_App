@@ -345,9 +345,6 @@
   box-shadow: none;
   transition: none;
 }
-[data-estilo='win10'] body {
-  background: var(--app);
-}
 :is([data-estilo='xp'], [data-estilo='win10']) #modal {
   backdrop-filter: none;
 }
@@ -372,11 +369,15 @@
   --xp-face: #ece9d8;
   --xp-window: #ffffff;
   --xp-sel: #316ac5;
+  --xp-sombra: #aca899;
+  --xp-nota: #ffffe1;
+  --xp-campo-borda: #7f9db9;
+  --xp-titulo-sombra: 1px 1px #0a1883;
   --xp-borda-btn: #003c74;
   --xp-btn: linear-gradient(180deg, #ffffff 0%, #f0f0ea 100%);
+  --xp-btn-ativo: #e2e1d9;
   --xp-btn-anel: -1px -1px #e2ded4, 1px 1px #fbfaf8, inset -1px -2px 1px #d6d0c5;
   --xp-foco: inset 0 0 0 2px rgb(111 152 207 / 0.7);
-  --xp-link: #215dc6;
   --xp-btn-titulo-sombra: inset 1px 1px rgb(0 0 0 / 0.1), inset -2px -2px 2px rgb(0 0 0 / 0.3);
   --xp-fundo: linear-gradient(180deg, #0a5bb5, #3a8fe0 60%, #6db3ee) var(--app);
   --xp-grupo-titulo: linear-gradient(90deg, #ffffff, #c6d3f7);
@@ -389,13 +390,13 @@
   --xp-laterais: inset 1px 0 #0734da, inset -1px 0 #00138c, inset 2px 0 #166aee, inset -2px 0 #001da0, inset 3px 0 #0855dd, inset -3px 0 #003ddc;
   --titulo: linear-gradient(90deg, #003ddc, transparent 5px), linear-gradient(270deg, rgb(0 14 125 / 0.5), transparent 5px), linear-gradient(180deg, #3d95ff 0%, #3d95ff 5%, #0054e3 10%, #0372ff 84%, #026afe 90%, #0144d0 97%, #0144d0 100%);
   --app: #0a5bb5;
-  --card: #ece9d8;
-  --field: #ffffff;
+  --card: var(--xp-face);
+  --field: var(--xp-window);
   --fg: #000000;
   --muted: #5a5a50;
-  --subtle: #5a5a50;
-  --sobre-app: #000000;
-  --brand: #316ac5;
+  --subtle: var(--muted);
+  --sobre-app: var(--fg);
+  --brand: var(--xp-sel);
   --brand-600: #0054e3;
   --brand-700: #003dd7;
   --brand-fg: #0046d5;
@@ -415,38 +416,40 @@
 [data-estilo='xp'] body {
   background: var(--xp-fundo);
 }
-/* A janela do app: barra de título, corpo e barra de status, na mesma coluna. */
-[data-estilo='xp'] .barra-app {
-  width: 100%;
-  max-width: 48rem;
-  margin-inline: auto;
+/* A barra de título, do app e das janelas. */
+[data-estilo='xp'] :is(.barra-app, .janela-titulo) {
   background: var(--titulo);
   border: solid;
   border-width: 1px 1px 0;
   border-color: #0058eb #00138c #00138c #001abc;
 }
+/* A janela do app: barra de título, corpo e barra de status, na mesma coluna (`max-w-3xl` em pagina.html). */
+[data-estilo='xp'] :is(.barra-app, .rodape-app) {
+  width: 100%;
+  max-width: var(--container-3xl);
+  margin-inline: auto;
+}
+/* 48rem = --container-3xl (o @media não aceita variável). */
 @media (min-width: 48rem) {
   [data-estilo='xp'] .barra-app {
     border-radius: 8px 8px 0 0;
   }
 }
-[data-estilo='xp'] :is(#app, #update-banner) {
+/* Pelo rodapé ("Procurar atualização"), o aviso abre dentro da barra de status: aí, sem as laterais. */
+[data-estilo='xp'] body > :is(#app, #update-banner) {
   background: var(--xp-face);
   box-shadow: var(--xp-laterais);
 }
 [data-estilo='xp'] .rodape-app {
-  width: 100%;
-  max-width: 48rem;
-  margin-inline: auto;
   padding: 4px 6px 6px;
   background: var(--xp-face);
   border-top: 1px solid #ffffff;
   box-shadow: inset 0 -1px #00138c, inset 0 -2px #001da0, inset 0 -3px #003ddc, var(--xp-laterais);
 }
-[data-estilo='xp'] .rodape-app p {
+[data-estilo='xp'] .rodape-app > p {
   padding: 2px 8px;
   border: 1px solid;
-  border-color: #aca899 #ffffff #ffffff #aca899;
+  border-color: var(--xp-sombra) #ffffff #ffffff var(--xp-sombra);
 }
 [data-estilo='xp'] .barra-app {
   /* O ciano do logo some no azul: placa branca. */
@@ -485,7 +488,7 @@
   border-radius: 5px 5px 0 0;
 }
 [data-estilo='xp'] .grupo-titulo h2 {
-  color: var(--xp-link);
+  color: var(--accent);
   font-size: 0.875rem;
   font-weight: 700;
 }
@@ -517,13 +520,13 @@
 }
 /* Aviso de atualização: a caixa amarela de nota. */
 [data-estilo='xp'] .aviso {
-  background: #ffffe1;
+  background: var(--xp-nota);
   border: 1px solid #b9b58a;
   border-radius: 0;
 }
 /* Avisos rápidos: balões, com a lâmpada na cor do tipo. */
 [data-estilo='xp'] .balao {
-  background: #ffffe1;
+  background: var(--xp-nota);
   border: 1px solid #000000;
   border-radius: 7px;
   color: #000000;
@@ -549,7 +552,7 @@
 }
 [data-estilo='xp'] .balao-error::before {
   border-color: #8d1608;
-  background: #e0321c;
+  background: var(--err);
 }
 /* Janelas */
 [data-estilo='xp'] #modal {
@@ -563,10 +566,6 @@
   box-shadow: var(--xp-moldura);
 }
 [data-estilo='xp'] .janela-titulo {
-  background: var(--titulo);
-  border: solid;
-  border-width: 1px 1px 0;
-  border-color: #0058eb #00138c #00138c #001abc;
   border-radius: 8px 8px 0 0;
   margin: 0 -3px;
   padding: 3px 5px 3px 7px;
@@ -575,7 +574,7 @@
   color: #ffffff;
   font-weight: 700;
   font-size: 0.875rem;
-  text-shadow: 1px 1px #0a1883;
+  text-shadow: var(--xp-titulo-sombra);
 }
 [data-estilo='xp'] .janela-rodape {
   background: var(--xp-face);
@@ -606,14 +605,13 @@
   }
 }
 [data-estilo='xp'] :is(.btn-moldura, .escolha):active:not(:disabled) {
-  background: #e2e1d9;
+  background: var(--xp-btn-ativo);
   color: #000000;
   box-shadow: inset 1px 2px 1px #d1ccc1, inset 0 -1px 1px #ffffff;
 }
 /* Escolha marcada (SIM/NÃO, Comercial/Ocorrência, Solo/Dupla): a cor de seleção, visível no sol. */
 [data-estilo='xp'] .escolha[aria-pressed='true'] {
   background: var(--xp-sel);
-  border-color: var(--xp-borda-btn);
   color: #ffffff;
   font-weight: 700;
   box-shadow: none;
@@ -629,7 +627,7 @@
   }
 }
 [data-estilo='xp'] .btn-ghost:active:not(:disabled) {
-  background: #e2e1d9;
+  background: var(--xp-btn-ativo);
   border-color: var(--xp-borda-btn);
 }
 [data-estilo='xp'] :is(.btn, .escolha):disabled {
@@ -671,7 +669,7 @@
 /* Lista de temas: item escolhido na cor de seleção. */
 [data-estilo='xp'] .opcao {
   background: var(--xp-window);
-  border: 1px solid #7f9db9;
+  border: 1px solid var(--xp-campo-borda);
   border-radius: 0;
   color: #000000;
 }
@@ -686,7 +684,7 @@
 [data-estilo='xp'] .field {
   padding-inline: 0.5rem;
   background: var(--xp-window);
-  border: 1px solid #7f9db9;
+  border: 1px solid var(--xp-campo-borda);
   border-radius: 0;
   box-shadow: none;
   color: #000000;
@@ -824,6 +822,9 @@
 }
 [data-estilo='win10'] :is(.rounded-full, .card, .field) {
   border-radius: 0;
+}
+[data-estilo='win10'] body {
+  background: var(--app);
 }
 [data-estilo='win10'] .field::placeholder {
   color: var(--w10-base-medium);

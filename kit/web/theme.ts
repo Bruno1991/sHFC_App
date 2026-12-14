@@ -59,11 +59,17 @@ function savedTheme(): Theme | null {
   return t === 'light' || t === 'dark' ? t : null;
 }
 
-/** Claro ou escuro escolhido; sem escolha, o do celular. */
-const temaAtual = (): Theme => savedTheme() ?? (systemDark.matches ? 'dark' : 'light');
+/** Claro ou escuro escolhido (em memória também: sem armazenamento, vale até fechar o app); null segue o celular. */
+let escolhido = savedTheme();
+const temaAtual = (): Theme => escolhido ?? (systemDark.matches ? 'dark' : 'light');
 
-/** O `data-theme` que vale no estilo: os de visual só claro ficam em `light`. */
-const temaNo = (estilo: string | undefined, theme: Theme): Theme => (ESTILOS.some((e) => e.id === estilo && 'soClaro' in e) ? 'light' : theme);
+function escolherTema(theme: Theme, button: HTMLButtonElement): void {
+  escolhido = theme;
+  guardar(KEY, theme);
+  applyTheme(theme, button);
+}
+
+const soClaro = (estilo: string | undefined): boolean => ESTILOS.some((e) => e.id === estilo && 'soClaro' in e);
 
 function normalizarEstilo(): Estilo {
   const salvo = ler(ESTILO_KEY);
@@ -103,8 +109,9 @@ function pintarBarras(): void {
 /** Aplica o claro/escuro no estilo atual; o botão do topo some no estilo que só tem o claro. */
 function applyTheme(theme: Theme, button: HTMLButtonElement): void {
   const { dataset } = document.documentElement;
-  dataset.theme = temaNo(dataset.estilo, theme);
-  button.hidden = temaNo(dataset.estilo, 'dark') === 'light';
+  const fixo = soClaro(dataset.estilo);
+  dataset.theme = fixo ? 'light' : theme;
+  button.hidden = fixo;
   pintarBarras();
   const next = theme === 'dark' ? 'claro' : 'escuro';
   button.setAttribute('aria-label', `Usar tema ${next}`);
@@ -157,12 +164,11 @@ function escolherEstilo(botaoTemaTopo: HTMLButtonElement): void {
 
   const sincronizarModoBtns = (theme: Theme) => {
     for (const b of modoBtns) marcarEscolha(b, b.dataset.modoCor === theme);
-    for (const a of amostras) a.dataset.theme = temaNo(a.dataset.estilo, theme);
+    for (const a of amostras) a.dataset.theme = soClaro(a.dataset.estilo) ? 'light' : theme;
   };
 
   const trocarModoNaJanela = (theme: Theme) => {
-    guardar(KEY, theme);
-    applyTheme(theme, botaoTemaTopo);
+    escolherTema(theme, botaoTemaTopo);
     sincronizarModoBtns(theme);
   };
 
@@ -205,7 +211,8 @@ function escolherEstilo(botaoTemaTopo: HTMLButtonElement): void {
     h(
       'div',
       { class: 'space-y-4' },
-      h(
+      // No estilo que só tem o claro, os botões não mudariam nada na tela.
+      !soClaro(atual) && h(
         'div',
         { class: 'space-y-1.5' },
         h('p', { class: 'lbl mb-0' }, 'Variante de luminosidade'),
@@ -222,15 +229,13 @@ export function initTheme(slotTema: HTMLElement, slotEstilo: HTMLElement): void 
   document.documentElement.dataset.estilo = normalizarEstilo();
 
   const botaoTema = botaoDoTopo(slotTema, Moon, 'Usar tema escuro', () => {
-    const next: Theme = temaAtual() === 'dark' ? 'light' : 'dark';
-    guardar(KEY, next);
-    applyTheme(next, botaoTema);
+    escolherTema(temaAtual() === 'dark' ? 'light' : 'dark', botaoTema);
   });
 
   botaoDoTopo(slotEstilo, Palette, 'Escolher o tema', () => escolherEstilo(botaoTema));
   applyTheme(temaAtual(), botaoTema);
 
   systemDark.addEventListener('change', () => {
-    if (!savedTheme()) applyTheme(systemDark.matches ? 'dark' : 'light', botaoTema);
+    if (!escolhido) applyTheme(temaAtual(), botaoTema);
   });
 }
