@@ -2,6 +2,9 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Estado } from 'kit-campo/update';
 import { NO_HUB, ponte } from 'kit-campo/e2e';
+import pacote from '../../package.json' with { type: 'json' };
+
+const versao = pacote.version;
 
 const mod = (id: string, nome: string, extra: Partial<Estado['modulos'][number]> = {}) => ({ id, nome, descricao: 'd', dono: 'x', versao: '1.0.0', nova: null, exigeCasca: false, ...extra });
 const NOVA = { versao: '1.1.0', tamanho: 620_000 };
@@ -146,7 +149,7 @@ test('Procurar atualização: responde ao toque; a automática espera uma hora e
   await page.locator('#btn-check-update').click();
   expect(await procurou()).toBe(1);
   await evento(page, { tipo: 'procura', ok: true });
-  await expect(page.locator('.balao')).toHaveText('Você já está na versão mais recente (1.0.0).');
+  await expect(page.locator('.balao')).toHaveText(`Você já está na versão mais recente (${versao}).`);
   await page.locator('#btn-check-update').click();
   await evento(page, { tipo: 'procura', ok: false, erro: 'Sem internet agora.' });
   await expect(page.locator('.balao').last()).toHaveText('Sem internet agora.');
