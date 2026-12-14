@@ -20,6 +20,7 @@
           t = localStorage.getItem('ferramentas:theme'); e = localStorage.getItem('ferramentas:estilo');
         } catch (x) {}
         if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        if (e === 'xp') t = 'light'; // `soClaro`: o XP tem um visual só.
         document.documentElement.dataset.theme = t;
         document.documentElement.dataset.estilo = e || 'moderno';
       })();

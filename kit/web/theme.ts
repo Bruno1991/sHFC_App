@@ -18,16 +18,17 @@ interface EstiloDef {
   readonly grupo: GrupoEstilo;
   readonly nome: string;
   readonly descricao: string;
+  /** Tem um visual só: o claro/escuro não vale nele (a escolha da pessoa fica guardada para os outros temas). */
+  readonly soClaro?: true;
 }
 
-/** Lista única de temas (fonte de verdade). Cada tema possui paleta de botões e superfícies exclusiva (claro + escuro). */
+/** Lista única de temas (fonte de verdade). Cada tema possui paleta de botões e superfícies exclusiva. */
 const ESTILOS = [
   { id: 'moderno', grupo: 'Paletas modernas', nome: 'Tema 1: Safira & Violeta', descricao: 'Cantos arredondados, botões em azul safira e violeta real.' },
   { id: 'floresta', grupo: 'Paletas modernas', nome: 'Tema 2: Esmeralda & Ouro', descricao: 'Superfície sálvia suave com botões esmeralda e ouro velho.' },
   { id: 'sol-forte', grupo: 'Paletas modernas', nome: 'Tema 3: Alto Contraste', descricao: 'Branco solar / preto OLED puro, bordas de 2 px, ultramar e púrpura.' },
-  { id: 'win98', grupo: 'Especiais e clássicos', nome: 'Tema 4: Windows 98', descricao: 'Esquema Windows Standard: face #C0C0C0 em relevo, título azul-marinho; escuro High Contrast Black.' },
-  { id: 'xp', grupo: 'Especiais e clássicos', nome: 'Tema 5: Windows XP', descricao: 'Luna azul: botões com borda #003C74 e brilho laranja; escuro Royale Noir (moldura escura).' },
-  { id: 'win10', grupo: 'Especiais e clássicos', nome: 'Tema 6: Windows 10', descricao: 'Claro e escuro do Windows 10: botões cinza com borda de 2 px e destaque #0078D7.' },
+  { id: 'xp', grupo: 'Especiais e clássicos', nome: 'Tema 4: Windows XP', descricao: 'Janela azul, fundo bege e balões amarelos, como no próprio XP. Só tem a versão clara.', soClaro: true },
+  { id: 'win10', grupo: 'Especiais e clássicos', nome: 'Tema 5: Windows 10', descricao: 'Claro e escuro do Windows 10: botões cinza com borda de 2 px e destaque #0078D7.' },
 ] as const satisfies readonly EstiloDef[];
 
 type Estilo = (typeof ESTILOS)[number]['id'];
@@ -58,7 +59,11 @@ function savedTheme(): Theme | null {
   return t === 'light' || t === 'dark' ? t : null;
 }
 
-const temaAtual = (): Theme => (document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light');
+/** Claro ou escuro escolhido; sem escolha, o do celular. */
+const temaAtual = (): Theme => savedTheme() ?? (systemDark.matches ? 'dark' : 'light');
+
+/** O `data-theme` que vale no estilo: os de visual só claro ficam em `light`. */
+const temaNo = (estilo: string | undefined, theme: Theme): Theme => (ESTILOS.some((e) => e.id === estilo && 'soClaro' in e) ? 'light' : theme);
 
 function normalizarEstilo(): Estilo {
   const salvo = ler(ESTILO_KEY);
@@ -95,8 +100,11 @@ function pintarBarras(): void {
   androidBridge?.setSystemBars(cor.hex, cor.escura);
 }
 
+/** Aplica o claro/escuro no estilo atual; o botão do topo some no estilo que só tem o claro. */
 function applyTheme(theme: Theme, button: HTMLButtonElement): void {
-  document.documentElement.dataset.theme = theme;
+  const { dataset } = document.documentElement;
+  dataset.theme = temaNo(dataset.estilo, theme);
+  button.hidden = temaNo(dataset.estilo, 'dark') === 'light';
   pintarBarras();
   const next = theme === 'dark' ? 'claro' : 'escuro';
   button.setAttribute('aria-label', `Usar tema ${next}`);
@@ -104,16 +112,11 @@ function applyTheme(theme: Theme, button: HTMLButtonElement): void {
   button.replaceChildren(icon(theme === 'dark' ? Sun : Moon, 'w-5 h-5'));
 }
 
-function applyEstilo(estilo: Estilo): void {
-  document.documentElement.dataset.estilo = estilo;
-  pintarBarras();
-}
-
 /** Miniatura fiel da paleta (fundo, cartão, faixa de título e pílulas dos dois tons de botão). */
-function miniatura(id: Estilo, theme: Theme): HTMLElement {
+function miniatura(id: Estilo): HTMLElement {
   return h(
     'span',
-    { 'data-estilo': id, 'data-theme': theme, class: 'amostra shrink-0 w-16 h-12 border border-fg/25 p-1.5 flex items-center justify-center', 'aria-hidden': 'true' },
+    { 'data-estilo': id, class: 'amostra shrink-0 w-16 h-12 border border-fg/25 p-1.5 flex items-center justify-center', 'aria-hidden': 'true' },
     h(
       'span',
       { class: 'amostra-janela w-full h-full flex flex-col justify-between overflow-hidden' },
@@ -154,7 +157,7 @@ function escolherEstilo(botaoTemaTopo: HTMLButtonElement): void {
 
   const sincronizarModoBtns = (theme: Theme) => {
     for (const b of modoBtns) marcarEscolha(b, b.dataset.modoCor === theme);
-    for (const a of amostras) a.dataset.theme = theme;
+    for (const a of amostras) a.dataset.theme = temaNo(a.dataset.estilo, theme);
   };
 
   const trocarModoNaJanela = (theme: Theme) => {
@@ -165,7 +168,7 @@ function escolherEstilo(botaoTemaTopo: HTMLButtonElement): void {
 
   const secoes = GRUPOS.map((grupo) => {
     const itens = ESTILOS.filter((e) => e.grupo === grupo).map((e) => {
-      const prev = miniatura(e.id, temaAtual());
+      const prev = miniatura(e.id);
       amostras.push(prev);
       const selecionado = e.id === atual;
       return h(
@@ -177,7 +180,8 @@ function escolherEstilo(botaoTemaTopo: HTMLButtonElement): void {
           class: `${BTN_OPCAO} w-full text-left p-3 min-h-16 ${selecionado ? OPCAO_ON : ESCOLHA_OFF}`,
           onClick: () => {
             guardar(ESTILO_KEY, e.id);
-            applyEstilo(e.id);
+            document.documentElement.dataset.estilo = e.id;
+            applyTheme(temaAtual(), botaoTemaTopo);
             closeModal();
           },
         },

@@ -135,10 +135,10 @@ export const CALLOUT = {
  * (luva, sol, celular numa mão só). A cor diz o papel: ciano do logo = ação principal, laranja = encerrar,
  * vermelho = excluir/descartar, cinza = o resto.
  */
-// `btn` e `btn-<tom>`: ganchos dos temas retrô (styles.css), que troca o acabamento sem mudar as telas.
+// `btn`, `btn-<tom>` e `btn-lg`: ganchos dos temas Windows (styles.css), que trocam o acabamento sem mudar as telas.
 const BTN_BASE = 'btn inline-flex items-center justify-center gap-2 rounded-xl leading-tight text-center transition-colors active:scale-[0.98] disabled:opacity-60';
 const BTN_TAMANHO = {
-  lg: 'min-h-14 px-6 py-3 text-base font-extrabold', // 56 px: ação principal da tela (ícone w-5)
+  lg: 'btn-lg min-h-14 px-6 py-3 text-base font-extrabold', // 56 px: ação principal da tela (ícone w-5)
   md: 'min-h-12 px-4 py-2 text-sm font-bold', // 48 px: janelas, histórico, Cancelar, Atualizar
   sm: 'min-h-11 px-3 py-1.5 text-xs font-bold', // 44 px: ação pequena dentro de um cartão
   icon: 'size-11 shrink-0', // 44 x 44, só ícone (ícone w-5)

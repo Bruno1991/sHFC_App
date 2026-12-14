@@ -1,11 +1,11 @@
 // O que os testes de tela dos apps têm em comum: temas, animações, acessibilidade e a ponte do Android.
 import AxeBuilder from '@axe-core/playwright';
 
-/** Os temas de kit/web/theme.ts, na ordem da lista (tests/unit/kit/e2e.test.ts confere), cada um no claro e no escuro. */
-export const ESTILOS = ['moderno', 'floresta', 'sol-forte', 'win98', 'xp', 'win10'];
+/** Os temas de kit/web/theme.ts, na ordem da lista (tests/unit/kit/e2e.test.ts confere), cada um no claro e no escuro (o XP só tem o claro). */
+export const ESTILOS = ['moderno', 'floresta', 'sol-forte', 'xp', 'win10'];
 export const APARENCIAS = ESTILOS.flatMap((estilo) => [
   { estilo, tema: 'light', nome: `${estilo} (claro)` },
-  { estilo, tema: 'dark', nome: `${estilo} (escuro)` },
+  ...(estilo === 'xp' ? [] : [{ estilo, tema: 'dark', nome: `${estilo} (escuro)` }]),
 ]);
 
 /** Cores e contraste medidos no meio de uma transição mudam de uma vez para outra. Chame depois do `goto`. */
