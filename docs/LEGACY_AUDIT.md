@@ -33,8 +33,9 @@ Substitui a de 2026-12-13. Daquela, já resolvidos: a lista de arquivos sem uso 
   medidas. Comparar o PDF antes e depois, página a página.
 
 ## Lote 4 (Revisão Manual: decidir item a item)
-- [ ] `Ferracine_Prod/src/domain/catalog.ts:68-75`: as perguntas de Comercial e Ocorrência são a mesma lista, mas o código trata
-  como duas. Simplificar só se o Bruno não pretende separá-las de novo.
+- [x] `Ferracine_Prod/src/domain/catalog.ts`: as perguntas de Comercial e Ocorrência eram a mesma lista, mas o código tratava
+  como duas. Em 14/12/2026 o Bruno definiu a mesma ordem para os dois tipos: ficou uma lista só (`PERGUNTAS`), com `soEm` no
+  callback.
 
 ## Manter
 - Envio pelo WhatsApp (`Ponte.abrirWhatsApp`, `enviarFotos`, `RegrasEnvio.kt`): sem uso, mas faz parte da ponte publicada em
