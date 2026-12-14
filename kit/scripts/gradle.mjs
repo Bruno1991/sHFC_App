@@ -9,7 +9,7 @@ const GERADO = /[\\/](build|\.gradle|\.kotlin|local\.properties)$/;
 
 export async function prepararAndroid() {
   const app = lerApp();
-  const { pacote, rotulo, apk, chave, gps = false, icone = 'design/icone.png' } = app.android;
+  const { pacote, rotulo, apk, chave, gps = false } = app.android;
   rmSync(`${android}/app/src`, { recursive: true, force: true }); // o que saiu do kit não fica para trás
   cpSync(`${kit}android`, android, { recursive: true, filter: (p) => !GERADO.test(p) });
   const inicio = ehHub(app) ? 'inicio/index.html' : `m/${app.id}/index.html`;
@@ -22,7 +22,7 @@ export async function prepararAndroid() {
   }
   const res = `${android}/app/src/main/res`;
   if (existsSync(`${raiz}res`)) cpSync(`${raiz}res`, res, { recursive: true }); // ícone próprio, já pronto
-  else await gerarMipmaps(`${raiz}${icone}`, res);
+  else await gerarMipmaps(`${raiz}design/icone.png`, res);
   const sdk = `${process.env.LOCALAPPDATA ?? ''}/Android/Sdk`.replaceAll('\\', '/');
   if (!existsSync(`${android}/local.properties`) && !process.env.ANDROID_HOME && existsSync(sdk)) writeFileSync(`${android}/local.properties`, `sdk.dir=${sdk}\n`);
   mkdirSync(`${android}/app/src/main/assets`, { recursive: true });

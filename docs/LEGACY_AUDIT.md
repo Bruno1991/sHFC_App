@@ -17,12 +17,12 @@ Substitui a de 2026-12-13. Daquela, já resolvidos: a lista de arquivos sem uso 
 - [x] `fake-indexeddb` no `package.json` dos dois Ermita: remover. Evidência: nenhum uso neles; só o hub usa (`fotos.test.ts`).
 
 ## Lote 2 (Risco Baixo/Médio)
-- [ ] `kit/android/app/src/main/res/mipmap-{m,h,xh,xxh,xxxh}dpi/*.png` (15 arquivos, 112 KB): remover. Evidência:
+- [x] `kit/android/app/src/main/res/mipmap-{m,h,xh,xxh,xxxh}dpi/*.png` (15 arquivos, 112 KB): remover. Evidência:
   `kit/scripts/gradle.mjs` sempre os sobrescreve, com o `res/` do app ou com `gerarMipmaps`. Conferir o ícone dos quatro APKs.
-- [ ] `Ferracine_Prod/res/mipmap-anydpi-v26/*.xml` e o trecho de `scripts/android-icons.mjs` que os grava: remover. Evidência:
+- [x] `Ferracine_Prod/res/mipmap-anydpi-v26/*.xml` e o trecho de `scripts/android-icons.mjs` que os grava: remover. Evidência:
   iguais aos do kit.
-- [ ] `kit/scripts/gradle.mjs:12`: opção `android.icone`, que nenhum `app.json` usa. Remover.
-- [ ] `Ermita_Diagnostico_Trafo_App/src/calculo.ts:131`: `classificar` só é chamada pelos testes. Remover e testar por
+- [x] `kit/scripts/gradle.mjs:12`: opção `android.icone`, que nenhum `app.json` usa. Remover.
+- [x] `Ermita_Diagnostico_Trafo_App/src/calculo.ts:131`: `classificar` só é chamada pelos testes. Remover e testar por
   `diagnosticar`, que é o que a tela e o PDF usam.
 
 ## Lote 3 (Risco Médio)
