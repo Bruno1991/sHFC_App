@@ -26,10 +26,10 @@ Substitui a de 2026-12-13. Daquela, já resolvidos: a lista de arquivos sem uso 
   `diagnosticar`, que é o que a tela e o PDF usam.
 
 ## Lote 3 (Risco Médio)
-- [ ] Testes de tela: a lista dos seis temas, desligar animações e formatar as violações de acessibilidade repetem-se nos quatro
+- [x] Testes de tela: a lista dos seis temas, desligar animações e formatar as violações de acessibilidade repetem-se nos quatro
   repositórios. Levar para `kit/e2e.mjs`: hoje um tema novo fica sem teste em quem for esquecido.
-- [ ] `kit/android/.../Ponte.kt`: `tenta` e `attempt` fazem o mesmo. Juntar, sem mudar os textos devolvidos.
-- [ ] `Ferracine_Prod/src/pdf.ts`: logo, cabeçalho e rodapé repetem cerca de 70 linhas de `kit/web/pdf-base.ts`, com outras
+- [x] `kit/android/.../Ponte.kt`: `tenta` e `attempt` fazem o mesmo. Juntar, sem mudar os textos devolvidos.
+- [x] `Ferracine_Prod/src/pdf.ts`: logo, cabeçalho e rodapé repetem cerca de 70 linhas de `kit/web/pdf-base.ts`, com outras
   medidas. Comparar o PDF antes e depois, página a página.
 
 ## Lote 4 (Revisão Manual: decidir item a item)

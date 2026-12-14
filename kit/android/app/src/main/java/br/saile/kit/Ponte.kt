@@ -49,7 +49,7 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
     @JavascriptInterface
     fun abrirWhatsApp(url: String): String {
         if (!RegrasEnvio.urlWhatsAppValida(url)) return "Link do WhatsApp inválido."
-        return tenta("abrir o WhatsApp") { start(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+        return tenta("abrir o WhatsApp", ".") { start(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
     }
 
     /**
@@ -57,7 +57,7 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
      * ou pela lista de apps do Android. O WhatsApp abre na escolha do contato ou grupo.
      */
     @JavascriptInterface
-    fun enviarFotos(texto: String, fotosJson: String): String = tenta("enviar as fotos") {
+    fun enviarFotos(texto: String, fotosJson: String): String = tenta("enviar as fotos", ".") {
         val fotos = runCatching { JSONArray(fotosJson) }.getOrNull() ?: error("lista de fotos inválida")
         RegrasEnvio.recusaQuantidade(fotos.length())?.let { error(it) }
         val dir = File(activity.cacheDir, "envio").apply { mkdirs() }
@@ -99,7 +99,7 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
     @JavascriptInterface
     fun saveFile(base64: String, fileName: String, mime: String): String {
         var salvo = ""
-        val erro = attempt("salvar") { salvo = writeToDownloads(base64, fileName, RegrasArquivo.extOf(mime)) }
+        val erro = tenta("salvar o arquivo") { salvo = writeToDownloads(base64, fileName, RegrasArquivo.extOf(mime)) }
         // Sucesso: "salvo:<nome>" (o Android pode ter acrescentado " (1)" ao nome); erro: a mensagem.
         return if (erro.isEmpty()) "${RegrasArquivo.SALVO}$salvo" else erro
     }
@@ -149,7 +149,7 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
 
     /** Abre o PDF no leitor do celular. */
     @JavascriptInterface
-    fun openFile(base64: String, fileName: String, mime: String): String = attempt("abrir") {
+    fun openFile(base64: String, fileName: String, mime: String): String = tenta("abrir o arquivo") {
         val ext = RegrasArquivo.extOf(mime)
         val uri = cachedFile(base64, RegrasArquivo.safeName(fileName, ext))
         val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, RegrasArquivo.TIPOS.getValue(ext)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -162,7 +162,7 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
 
     /** Compartilhamento do Android com o PDF (WhatsApp, e-mail, Drive...). */
     @JavascriptInterface
-    fun shareFile(base64: String, fileName: String, mime: String): String = attempt("compartilhar") {
+    fun shareFile(base64: String, fileName: String, mime: String): String = tenta("compartilhar o arquivo") {
         val ext = RegrasArquivo.extOf(mime)
         val name = RegrasArquivo.safeName(fileName, ext)
         val send = Intent(Intent.ACTION_SEND).setType(RegrasArquivo.TIPOS.getValue(ext)).putExtra(Intent.EXTRA_STREAM, cachedFile(base64, name)).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
@@ -231,7 +231,7 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
     private fun start(intent: Intent) {
         // Métodos @JavascriptInterface rodam fora da thread principal; a verificação de app disponível é feita aqui.
         if (intent.action != Intent.ACTION_CHOOSER && intent.resolveActivity(activity.packageManager) == null) {
-            throw ActivityNotFoundException()
+            throw ActivityNotFoundException("o WhatsApp não está instalado") // quem abre outro app trata antes (openFile)
         }
         // Só a thread principal abre outro app; o JS já recebeu "" e não fica sabendo da falha: o aviso sai aqui.
         activity.runOnUiThread {
@@ -241,23 +241,13 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
         }
     }
 
-    private inline fun tenta(acao: String, block: () -> Unit): String =
-        try {
-            block()
-            ""
-        } catch (e: ActivityNotFoundException) {
-            "Não foi possível $acao: o WhatsApp não está instalado."
-        } catch (e: Exception) {
-            "Não foi possível $acao: ${e.message ?: e.javaClass.simpleName}."
-        }
-
-    /** Erro dos métodos de arquivo (PDF), com os textos da Folha de Produção. */
-    private inline fun attempt(acao: String, block: () -> Unit): String =
+    /** "" se deu certo, ou a frase de erro; `fim`: os avisos do WhatsApp terminam em ponto, os de arquivo não. */
+    private inline fun tenta(acao: String, fim: String = "", block: () -> Unit): String =
         try {
             block()
             ""
         } catch (e: Exception) {
-            "Não foi possível $acao o arquivo: ${e.message ?: e.javaClass.simpleName}"
+            "Não foi possível $acao: ${e.message ?: e.javaClass.simpleName}$fim"
         }
 
     private companion object {

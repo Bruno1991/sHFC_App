@@ -1,7 +1,6 @@
-import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import type { Estado } from 'kit-campo/update';
-import { NO_HUB, ponte } from 'kit-campo/e2e';
+import { APARENCIAS, NO_HUB, ponte, semAnimacao, violacoes } from 'kit-campo/e2e';
 import pacote from '../../package.json' with { type: 'json' };
 
 const versao = pacote.version;
@@ -186,20 +185,17 @@ test('a casca se atualiza pelo instalador do Android, passo a passo', async ({ p
   await expect(page.locator('#btn-update')).toBeVisible();
 });
 
-for (const estilo of ['moderno', 'floresta', 'sol-forte', 'win98', 'xp', 'win10']) {
-  for (const tema of ['light', 'dark']) {
-    test(`acessibilidade da tela inicial no tema ${estilo} (${tema})`, async ({ page }) => {
-      await ponte(page, COM_NOVIDADE);
-      await page.addInitScript(([e, t]) => {
-        localStorage.setItem('ferramentas:estilo', e!);
-        localStorage.setItem('ferramentas:theme', t!);
-      }, [estilo, tema]);
-      await page.goto('/inicio/index.html');
-      await page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)).toEqual([]);
-    });
-  }
+for (const { estilo, tema, nome } of APARENCIAS) {
+  test(`acessibilidade da tela inicial no tema ${nome}`, async ({ page }) => {
+    await ponte(page, COM_NOVIDADE);
+    await page.addInitScript(([e, t]) => {
+      localStorage.setItem('ferramentas:estilo', e!);
+      localStorage.setItem('ferramentas:theme', t!);
+    }, [estilo, tema]);
+    await page.goto('/inicio/index.html');
+    await semAnimacao(page);
+    expect(await violacoes(page, 'tela inicial')).toEqual([]);
+  });
 }
 
 test('Acionamento e Trafo: as mesmas ações no fim e a mesma janela ao finalizar', async ({ page }) => {

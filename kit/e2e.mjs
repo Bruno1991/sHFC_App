@@ -1,3 +1,22 @@
+// O que os testes de tela dos apps têm em comum: temas, animações, acessibilidade e a ponte do Android.
+import AxeBuilder from '@axe-core/playwright';
+
+/** Os temas de kit/web/theme.ts, na ordem da lista (tests/unit/kit/e2e.test.ts confere), cada um no claro e no escuro. */
+export const ESTILOS = ['moderno', 'floresta', 'sol-forte', 'win98', 'xp', 'win10'];
+export const APARENCIAS = ESTILOS.flatMap((estilo) => [
+  { estilo, tema: 'light', nome: `${estilo} (claro)` },
+  { estilo, tema: 'dark', nome: `${estilo} (escuro)` },
+]);
+
+/** Cores e contraste medidos no meio de uma transição mudam de uma vez para outra. Chame depois do `goto`. */
+export const semAnimacao = (page) => page.addStyleTag({ content: '*, *::before, *::after { transition: none !important; animation: none !important; }' });
+
+/** Auditoria de acessibilidade (axe) da página como está: uma linha por violação, com o nome da `tela`. */
+export async function violacoes(page, tela) {
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  return violations.map((v) => `${tela}: ${v.id} (${v.impact}) em ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
+}
+
 // Ponte do Android de mentira (Ponte.kt), com os métodos que toda página chama ao abrir. Vai antes dos scripts do teste,
 // que trocam só o que conferem (`Object.assign(window.FerramentasAndroid, {...})`).
 

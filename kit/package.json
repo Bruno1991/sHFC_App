@@ -1,6 +1,6 @@
 {
   "name": "kit-campo",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "private": true,
   "description": "Base dos apps de campo: tela, temas, PDF, histórico, casca Android, empacotamento e Release",
   "type": "module",
@@ -29,6 +29,7 @@
     "tailwindcss": "^4.3.5"
   },
   "peerDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
