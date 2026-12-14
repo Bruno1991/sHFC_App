@@ -117,6 +117,11 @@ window.addEventListener(ATUALIZACAO_EVENT, (ev) => {
   if (a.tipo !== 'casca') desenhar();
 });
 
+// Ao voltar de uma ferramenta, o Android pode mostrar a lista como estava na memória: o tema trocado lá não apareceria.
+window.addEventListener('pageshow', (ev) => {
+  if (ev.persisted) location.reload();
+});
+
 iniciar(() => {
   botaoDoTopo(byId('historico-toggle'), History, 'Histórico', abrirHistorico);
   prenderVoltar();

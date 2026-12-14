@@ -50,6 +50,17 @@ test('abre cada ferramenta e volta; o tema vale para todas', async ({ page }) =>
   await expect(page).toHaveURL(/\/inicio\/index\.html$/);
 });
 
+test('voltar com a lista guardada na memória: aparece o tema trocado dentro da ferramenta', async ({ page }) => {
+  await ponte(page, INSTALADAS);
+  await page.goto('/inicio/index.html');
+  await expect(page.locator('html')).toHaveAttribute('data-estilo', 'moderno');
+  await page.evaluate(() => {
+    localStorage.setItem('ferramentas:estilo', 'sol-forte');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await expect(page.locator('html')).toHaveAttribute('data-estilo', 'sol-forte');
+});
+
 test('Histórico da tela inicial: mostra o que foi finalizado e abre o histórico da ferramenta', async ({ page }) => {
   await ponte(page, INSTALADAS);
   await page.goto('/inicio/index.html');
