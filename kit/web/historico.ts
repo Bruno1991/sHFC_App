@@ -7,7 +7,7 @@ import { closeModal, confirmModal, openModal, showToast } from './feedback';
  * Histórico de PDFs, igual em todos os módulos (o desenho aprovado no Ferracine Prod): o botão do topo abre a janela e
  * cada item tem Baixar PDF, Abrir PDF, Compartilhar, Editar e Excluir (grade de duas colunas; Excluir ocupa a linha).
  */
-export interface HistoricoProps<T> {
+interface HistoricoProps<T> {
   /** Textos do módulo. */
   textos: {
     /** Botão do topo e título da janela com todos. */
@@ -34,7 +34,7 @@ export interface HistoricoProps<T> {
   excluir: (item: T) => void;
 }
 
-export interface Historico<T> {
+interface Historico<T> {
   /** Abre a janela com todos, ou só com `item` (o que acabou de ser encerrado). */
   abrir: (item?: T) => void;
 }

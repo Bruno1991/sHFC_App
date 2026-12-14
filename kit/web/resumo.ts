@@ -2,7 +2,7 @@
  * Resumo do histórico de cada módulo, para o botão Histórico da tela inicial: só o rótulo e se o PDF foi baixado. O
  * registro inteiro fica com o módulo; a tela inicial não conhece o formato dele.
  */
-export interface ItemResumo {
+interface ItemResumo {
   rotulo: string;
   baixado: boolean;
 }

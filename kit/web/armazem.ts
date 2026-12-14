@@ -2,7 +2,7 @@ import { espelhoMaisNovo, type Gravacao, gravarEspelho } from './espelho';
 
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
-export interface Armazem<T> {
+interface Armazem<T> {
   loadData(store: KeyValueStore, espelho?: Gravacao | null): T;
   saveData(store: KeyValueStore, data: T): boolean;
   lerSeq(store: KeyValueStore): number;

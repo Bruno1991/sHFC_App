@@ -1,7 +1,7 @@
 import { CheckCircle2, Copy, Eraser } from 'lucide';
 import { btn, gradeBotoes, h, icon } from './dom';
 
-export interface Acoes {
+interface Acoes {
   /** "Finalizar acionamento". */
   finalizar: string;
   /** Confere o que falta (marca na tela e avisa); sem isso em ordem, não finaliza nem copia. */

@@ -138,7 +138,7 @@ function rodapePaginas(doc: jsPDF, texto: string): void {
   }
 }
 
-export interface Relatorio {
+interface Relatorio {
   /** Segunda linha do cabeçalho, em maiúsculas. */
   titulo: string;
   linhas: readonly Linha[];

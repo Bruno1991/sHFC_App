@@ -1,7 +1,7 @@
 import { X } from 'lucide';
 import { btn, byId, h, icon, type TomAcao } from './dom';
 
-export type ToastType = 'info' | 'success' | 'warning' | 'error';
+type ToastType = 'info' | 'success' | 'warning' | 'error';
 
 /**
  * Só a cor de fundo distingue o tipo (sem borda): ciano do logo = informação, verde = deu certo, âmbar = falta algo,
@@ -31,7 +31,7 @@ export function showToast(message: string, type: ToastType = 'info'): void {
   }, 3500);
 }
 
-export interface ModalAction {
+interface ModalAction {
   label: string;
   variant: TomAcao;
   onClick: () => void;

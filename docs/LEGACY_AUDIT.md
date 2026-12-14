@@ -9,12 +9,12 @@ código comentado. Cada lote vira um commit por repositório. Mudou o `kit/`: su
 Substitui a de 2026-12-13. Daquela, já resolvidos: a lista de arquivos sem uso e a ponte duplicada.
 
 ## Lote 1 (Risco Baixo)
-- [ ] Tipos exportados e usados só no próprio arquivo: tirar o `export`. Evidência: 0 referências fora, testes incluídos.
+- [x] Tipos exportados e usados só no próprio arquivo: tirar o `export`. Evidência: 0 referências fora, testes incluídos.
   - `kit/web/`: `acoes.ts:4`, `armazem.ts:5`, `feedback.ts:4,34`, `historico.ts:10,37`, `pdf-base.ts:141`, `resumo.ts:5`
   - `Ferracine_Prod/src/`: `localizacao.ts:4`, `domain/formulario.ts:18`, `domain/ordem.ts:57`, `domain/types.ts:5`,
     `ui/dashboard-screen.ts:9`, `ui/formulario.ts:8,15`, `ui/header-screen.ts:7`, `ui/os-screen.ts:12`
   - `Ermita_Diagnostico_Trafo_App/src/calculo.ts:115`
-- [ ] `fake-indexeddb` no `package.json` dos dois Ermita: remover. Evidência: nenhum uso neles; só o hub usa (`fotos.test.ts`).
+- [x] `fake-indexeddb` no `package.json` dos dois Ermita: remover. Evidência: nenhum uso neles; só o hub usa (`fotos.test.ts`).
 
 ## Lote 2 (Risco Baixo/Médio)
 - [ ] `kit/android/app/src/main/res/mipmap-{m,h,xh,xxh,xxxh}dpi/*.png` (15 arquivos, 112 KB): remover. Evidência:
