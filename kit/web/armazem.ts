@@ -100,7 +100,8 @@ export function criarArmazem<T>(chave: string, montarDados: (raw: unknown) => T 
     try {
       if (!store.getItem(chaveIlegivel(chave))) return;
       const em = Number(store.getItem(chaveIlegivelEm)) || 0;
-      if (!em) store.setItem(chaveIlegivelEm, String(Date.now()));
+      // Sem data, ou data no futuro (o relógio do celular voltou): conta de novo a partir de agora.
+      if (!em || em > Date.now()) store.setItem(chaveIlegivelEm, String(Date.now()));
       else if (Date.now() - em > PRAZO_ILEGIVEL) store.setItem(chaveIlegivel(chave), '');
     } catch {
       // sem acesso ou sem espaço: fica para a próxima abertura

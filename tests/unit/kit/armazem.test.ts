@@ -76,6 +76,14 @@ describe('armazém', () => {
     expect(store.itens['teste:v1:ilegivel']).toBe('{velho');
   });
 
+  it('data da cópia no futuro (relógio que voltou) recomeça a contar, sem apagar', () => {
+    vi.useFakeTimers({ now: 5_000 });
+    const store = memoria({ 'teste:v1': '{"versao":1,"nome":"x"}', 'teste:v1:ilegivel': '{velho', 'teste:v1:ilegivel:em': String(5_000 + PRAZO_ILEGIVEL * 3) });
+    armazem.loadData(store);
+    expect(store.itens['teste:v1:ilegivel:em']).toBe('5000');
+    expect(store.itens['teste:v1:ilegivel']).toBe('{velho');
+  });
+
   it('sem acesso ao localStorage, ler não derruba a abertura', () => {
     const bloqueado: KeyValueStore = { getItem: () => { throw new DOMException('bloqueado', 'SecurityError'); }, setItem: () => undefined };
     expect(lerChave(bloqueado, 'teste:v1')).toBeNull();
