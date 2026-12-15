@@ -1,5 +1,5 @@
 import type { Arquivo } from './arquivos';
-import { chaveIlegivel, type KeyValueStore } from './armazem';
+import { chaveIlegivel, type KeyValueStore, lerChave } from './armazem';
 import { byId, CALLOUT, h, pausarToques } from './dom';
 import type { Gravacao } from './espelho';
 import { confirmModal, EVENTO_JANELA, isModalOpen, showToast } from './feedback';
@@ -62,7 +62,7 @@ export function startRegistros<D>(p: Props<D>): void {
   const { registros, textos, store } = p;
   const Nome = textos.nome.charAt(0).toUpperCase() + textos.nome.slice(1);
   // Antes de loadData, que regrava; a cópia do ilegível também tem fotos.
-  const conhecidos = idsGravados(store.getItem(registros.chave), p.espelho?.json, store.getItem(chaveIlegivel(registros.chave)));
+  const conhecidos = idsGravados(lerChave(store, registros.chave), p.espelho?.json, lerChave(store, chaveIlegivel(registros.chave)));
   const data: Estado<D> = registros.loadData(store, p.espelho);
   /** Abortado ao redesenhar a tela: o que ela deixou em andamento (anexar fotos) não volta. */
   let tela = new AbortController();

@@ -2,6 +2,15 @@ import { espelhoMaisNovo, type Gravacao, gravarEspelho } from './espelho';
 
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** `getItem` que não falha: sem acesso ao localStorage (navegador que bloqueia), null. */
+export function lerChave(store: KeyValueStore, chave: string): string | null {
+  try {
+    return store.getItem(chave);
+  } catch {
+    return null;
+  }
+}
+
 /** Onde fica o estado que não deu para ler (`guardarIlegivel`); '' = nenhum. */
 export const chaveIlegivel = (chave: string): string => `${chave}:ilegivel`;
 
@@ -84,23 +93,17 @@ export function criarArmazem<T>(chave: string, montarDados: (raw: unknown) => T 
    * grava em disco com atraso e o Android pode ter matado o app) ou se o localStorage sumiu ou está ilegível.
    */
   function loadData(store: KeyValueStore, espelho: Gravacao | null = null): T {
-    let raw: string | null = null;
-    try {
-      raw = store.getItem(chave);
-    } catch {
-      // sem acesso ao localStorage: sobra o espelho
-    }
+    const raw = lerChave(store, chave); // sem acesso ao localStorage: sobra o espelho
     const data = raw === null ? null : interpretar(raw);
+    // Ilegível fica guardado antes de qualquer gravação, também quando a cópia do IndexedDB é que volta.
+    if (raw !== null && !data) guardarIlegivel(store, raw);
     const recuperado = espelho && (!data || espelhoMaisNovo(lerSeq(store), espelho)) ? interpretar(espelho.json) : null;
     if (espelho && recuperado) {
       contagem.set(store, espelho.seq); // a próxima gravação continua a contagem do espelho
       saveData(store, recuperado);
       return recuperado;
     }
-    if (!data) {
-      if (raw !== null) guardarIlegivel(store, raw);
-      return vazio();
-    }
+    if (!data) return vazio();
     if (JSON.stringify(data) !== raw) saveData(store, data);
     return data;
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { criarArmazem, type KeyValueStore } from '../../../kit/web/armazem';
+import { criarArmazem, type KeyValueStore, lerChave } from '../../../kit/web/armazem';
 
 interface Dados {
   versao: 1;
@@ -46,6 +46,18 @@ describe('armazém', () => {
     expect(armazem.saveData(store, { versao: 1, nome: 'atual' })).toBe(true);
     expect(store.itens['teste:v1:ilegivel']).toBe('');
     expect(JSON.parse(store.itens['teste:v1']!)).toEqual({ versao: 1, nome: 'atual' });
+  });
+
+  it('dado ilegível com a cópia do IndexedDB legível: a cópia volta e o ilegível fica guardado à parte', () => {
+    const store = memoria({ 'teste:v1': '{"versao":2,"nome":"mais novo"}', 'teste:v1:seq': '5' });
+    expect(armazem.loadData(store, { seq: 3, json: '{"versao":1,"nome":"anterior"}' })).toEqual({ versao: 1, nome: 'anterior' });
+    expect(store.itens['teste:v1:ilegivel']).toBe('{"versao":2,"nome":"mais novo"}');
+  });
+
+  it('sem acesso ao localStorage, ler não derruba a abertura', () => {
+    const bloqueado: KeyValueStore = { getItem: () => { throw new DOMException('bloqueado', 'SecurityError'); }, setItem: () => undefined };
+    expect(lerChave(bloqueado, 'teste:v1')).toBeNull();
+    expect(armazem.loadData(bloqueado, { seq: 1, json: '{"versao":1,"nome":"do espelho"}' })).toEqual({ versao: 1, nome: 'do espelho' });
   });
 });
 
