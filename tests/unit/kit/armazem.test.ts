@@ -34,4 +34,18 @@ describe('armazém', () => {
     expect(vazio.itens['teste:v1:ilegivel']).toBeUndefined();
     expect(legivel.itens['teste:v1:ilegivel']).toBeUndefined();
   });
+
+  it('sem espaço para o estado atual, a cópia do ilegível sai para dar lugar', () => {
+    const store = memoria({ 'teste:v1': '{quebrado' });
+    armazem.loadData(store);
+    const setItem = store.setItem;
+    store.setItem = (k, v) => {
+      if (k === 'teste:v1' && store.itens['teste:v1:ilegivel']) throw new DOMException('cheio', 'QuotaExceededError');
+      setItem(k, v);
+    };
+    expect(armazem.saveData(store, { versao: 1, nome: 'atual' })).toBe(true);
+    expect(store.itens['teste:v1:ilegivel']).toBe('');
+    expect(JSON.parse(store.itens['teste:v1']!)).toEqual({ versao: 1, nome: 'atual' });
+  });
 });
+

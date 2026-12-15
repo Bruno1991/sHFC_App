@@ -65,6 +65,14 @@ export function equipeAoAbrir(turno: TurnoCompartilhado | null, novoEVazio: bool
   return novoEVazio && turno?.equipe ? turno.equipe : null;
 }
 
+/**
+ * O formulário como conta para dizer se está em uso (Editar do histórico, Finalizar): a equipe que veio sozinha da Folha
+ * não conta; outra, digitada, conta. Fora do hub (sem turno) nada muda.
+ */
+export function semEquipeDaFolha<T extends { equipe: string }>(d: T, turno: TurnoCompartilhado | null = lerTurno()): T {
+  return turno?.equipe && d.equipe.trim() === turno.equipe ? { ...d, equipe: '' } : d;
+}
+
 /** As ocorrências do turno que dá para escolher: com número (sem repetir) ou, sem número, com a UTM. */
 export function ocorrencias(turno: TurnoCompartilhado | null): OSDoTurno[] {
   const vistos = new Set<string>();
@@ -86,8 +94,14 @@ export const rotuloOcorrencia = (o: OSDoTurno): string => o.numero || `S/N · ${
  * Folha, fica só o digitado.
  */
 export function enderecoDa(os: OSDoTurno, atual: string, turno: TurnoCompartilhado): string {
-  const daFolha = new Set(turno.oss.map((o) => o.utm).filter(Boolean));
-  const digitado = atual.split('\n').filter((l) => !daFolha.has(l.trim()));
-  while (digitado.length && !digitado.at(-1)!.trim()) digitado.pop();
-  return [...digitado, ...(os.utm ? [os.utm] : [])].join('\n');
+  const digitado = semUtm(atual, turno.oss.map((o) => o.utm));
+  return [...(digitado ? [digitado] : []), ...(os.utm ? [os.utm] : [])].join('\n');
+}
+
+/** O endereço sem as linhas que são uma destas UTMs (e sem linhas em branco no fim). */
+export function semUtm(atual: string, utms: readonly string[]): string {
+  const tirar = new Set(utms.filter(Boolean));
+  const linhas = atual.split('\n').filter((l) => !tirar.has(l.trim()));
+  while (linhas.length && !linhas.at(-1)!.trim()) linhas.pop();
+  return linhas.join('\n');
 }

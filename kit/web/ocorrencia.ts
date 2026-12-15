@@ -1,5 +1,5 @@
 import { h } from './dom';
-import { enderecoDa, ocorrencias, type OSDoTurno, rotuloOcorrencia, type TurnoCompartilhado } from './turno';
+import { enderecoDa, ocorrencias, type OSDoTurno, rotuloOcorrencia, semUtm, type TurnoCompartilhado } from './turno';
 
 type Campo = HTMLInputElement | HTMLTextAreaElement;
 
@@ -20,7 +20,7 @@ function escrever(campo: Campo, valor: string): void {
  * O número da ocorrência com o rótulo e, no hub com ocorrências na Folha de Produção, a lista delas acima do campo (que
  * continua digitável). Escolher uma, ou digitar o número de uma da lista, escreve o número e a UTM no endereço
  * (`enderecoDa`); OS sem número traz só a UTM (o número digitado à mão fica; vazio, ganha o foco). Trocar o número por um que
- * não está na lista tira a UTM da ocorrência que estava escolhida.
+ * não está na lista tira só a UTM da ocorrência que estava escolhida.
  */
 export function campoOcorrencia(titulo: string, campos: { numero: Campo; endereco: Campo }, turno: TurnoCompartilhado | null): HTMLElement {
   const oss = ocorrencias(turno);
@@ -53,7 +53,7 @@ export function campoOcorrencia(titulo: string, campos: { numero: Campo; enderec
     const antes = escolhida();
     mostrar(i);
     if (i >= 0 && oss[i] !== antes) aplicar(oss[i]!);
-    else if (i < 0 && antes) escrever(campos.endereco, enderecoDa({ ...antes, utm: '' }, campos.endereco.value, turno!));
+    else if (i < 0 && antes) escrever(campos.endereco, semUtm(campos.endereco.value, [antes.utm]));
   });
   mostrar(posicao(campos.numero.value));
   return campoRotulado(titulo, campos.numero, lista);

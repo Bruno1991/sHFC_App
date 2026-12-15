@@ -1,4 +1,4 @@
-import { enderecoDa, gravarTurno, lerTurno, ocorrencias, rotuloOcorrencia, type TurnoCompartilhado } from 'kit-campo/turno';
+import { enderecoDa, gravarTurno, lerTurno, ocorrencias, rotuloOcorrencia, semEquipeDaFolha, semUtm, type TurnoCompartilhado } from 'kit-campo/turno';
 import { describe, expect, it } from 'vitest';
 
 function memoria() {
@@ -46,5 +46,17 @@ describe('turno da Folha no hub', () => {
     expect(enderecoDa(sn!, 'Rua A, após a ponte\n20L 1 1', turno)).toBe('Rua A, após a ponte\n20L 2 2');
     expect(enderecoDa(oc456!, '20L 1 1', turno)).toBe('');
     expect(enderecoDa(oc456!, 'Rua A\n20L 2 2\n', turno)).toBe('Rua A');
+  });
+
+  it('semUtm tira só as UTMs pedidas; a digitada como referência fica', () => {
+    expect(semUtm('Rua A\n20L 1 1\n20L 2 2', ['20L 1 1'])).toBe('Rua A\n20L 2 2');
+    expect(semUtm('20L 1 1\n', ['20L 1 1', ''])).toBe('');
+    expect(semUtm('Rua A', [''])).toBe('Rua A');
+  });
+
+  it('semEquipeDaFolha: a equipe que veio da Folha não conta; outra, e fora do hub, conta', () => {
+    expect(semEquipeDaFolha({ equipe: 'EQ01', x: 1 }, turno)).toEqual({ equipe: '', x: 1 });
+    expect(semEquipeDaFolha({ equipe: 'OUTRA' }, turno)).toEqual({ equipe: 'OUTRA' });
+    expect(semEquipeDaFolha({ equipe: 'EQ01' }, null)).toEqual({ equipe: 'EQ01' });
   });
 });

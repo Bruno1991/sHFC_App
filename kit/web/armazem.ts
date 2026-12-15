@@ -2,6 +2,9 @@ import { espelhoMaisNovo, type Gravacao, gravarEspelho } from './espelho';
 
 export type KeyValueStore = Pick<Storage, 'getItem' | 'setItem'>;
 
+/** Onde fica o estado que não deu para ler (`guardarIlegivel`); '' = nenhum. */
+export const chaveIlegivel = (chave: string): string => `${chave}:ilegivel`;
+
 interface Armazem<T> {
   loadData(store: KeyValueStore, espelho?: Gravacao | null): T;
   saveData(store: KeyValueStore, data: T): boolean;
@@ -42,22 +45,33 @@ export function criarArmazem<T>(chave: string, montarDados: (raw: unknown) => T 
     const seq = lerSeq(store) + 1;
     contagem.set(store, seq);
     gravarEspelho(chave, { seq, json });
-    try {
+    const gravar = () => {
       store.setItem(chave, json);
       store.setItem(chaveSeq, String(seq));
+    };
+    try {
+      gravar();
       return true;
     } catch {
-      return false;
+      // Sem espaço: o estado atual vale mais que a cópia do ilegível, que sai para dar lugar.
+      try {
+        if (!store.getItem(chaveIlegivel(chave))) return false;
+        store.setItem(chaveIlegivel(chave), '');
+        gravar();
+        return true;
+      } catch {
+        return false;
+      }
     }
   }
 
   /**
    * Dado que não deu para ler (corrompido ou de uma versão que esta não entende): fica numa chave à parte, porque a
-   * primeira gravação depois de abrir passa por cima dele. Só um (o mais recente).
+   * primeira gravação depois de abrir passa por cima dele. Só um (o mais recente); sai se faltar espaço para o atual.
    */
   function guardarIlegivel(store: KeyValueStore, raw: string): void {
     try {
-      if (store.getItem(`${chave}:ilegivel`) !== raw) store.setItem(`${chave}:ilegivel`, raw);
+      if (store.getItem(chaveIlegivel(chave)) !== raw) store.setItem(chaveIlegivel(chave), raw);
     } catch {
       // sem espaço: não há o que fazer
     }
