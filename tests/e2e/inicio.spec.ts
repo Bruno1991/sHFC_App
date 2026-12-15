@@ -17,10 +17,51 @@ const INSTALADAS: Estado = { ...NO_HUB, modulos: [mod('producao', 'Folha de Prod
 const chamadas = (page: Page) => page.evaluate(() => (window as unknown as { chamadas: unknown[][] }).chamadas);
 const evento = (page: Page, detail: object) => page.evaluate((d) => window.dispatchEvent(new CustomEvent('ferramentas-atualizacao', { detail: d })), detail);
 
-test('o topo tem só Histórico, Tema e modo dia/noite, na mesma ordem em todas as páginas, e nenhum logo', async ({ page }) => {
+test('o topo da tela inicial: Histórico, lista/grade, Organizar, Tema e dia/noite, sem logo', async ({ page }) => {
+  await ponte(page, INSTALADAS);
+  await page.goto('/inicio/index.html');
+  const botoes = page.locator('header button');
+  await expect(botoes).toHaveCount(5);
+  for (const [i, rotulo] of ['Histórico', 'Ver em grade', 'Organizar ferramentas', 'Escolher o tema'].entries()) await expect(botoes.nth(i)).toHaveAttribute('aria-label', rotulo);
+  await expect(botoes.nth(4)).toHaveAttribute('id', 'theme-toggle');
+  await expect(page.locator('header img')).toHaveCount(0);
+  await expect(page.locator('footer')).toContainText('© Saile Repo');
+});
+
+test('lista ou grade: a escolha fica gravada', async ({ page }) => {
+  await ponte(page, INSTALADAS);
+  await page.goto('/inicio/index.html');
+  await expect(page.locator('#modulos')).toHaveAttribute('data-vista', 'lista');
+  await page.locator('#vista-toggle').click();
+  await expect(page.locator('#modulos')).toHaveAttribute('data-vista', 'grade');
+  await expect(page.locator('#vista-toggle')).toHaveAttribute('aria-label', 'Ver em lista');
+  await page.reload();
+  await expect(page.locator('#modulos')).toHaveAttribute('data-vista', 'grade');
+  await expect(page.locator('#modulos > li')).toHaveCount(3);
+});
+
+test('Organizar: setas mudam a ordem na hora, ficam gravadas e "Ordem padrão" volta à das publicações', async ({ page }) => {
+  await ponte(page, INSTALADAS);
+  await page.goto('/inicio/index.html');
+  const ordem = () => page.locator('#modulos > li').evaluateAll((l) => l.map((e) => (e as HTMLElement).dataset.modulo));
+  await page.locator('#organizar-toggle').click();
+  await expect(page.locator('[data-mover="producao:sobe"]')).toBeDisabled();
+  await expect(page.locator('[data-mover="trafo:desce"]')).toBeDisabled();
+  await page.locator('[data-mover="trafo:sobe"]').click();
+  await page.locator('[data-mover="trafo:sobe"]').click();
+  await expect(page.locator('[data-mover="trafo:sobe"]')).toBeDisabled();
+  expect(await ordem()).toEqual(['trafo', 'producao', 'acionamento']);
+  await page.getByRole('dialog').getByRole('button', { name: 'Pronto' }).click();
+  await page.reload();
+  expect(await ordem()).toEqual(['trafo', 'producao', 'acionamento']);
+  await page.locator('#organizar-toggle').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Ordem padrão' }).click();
+  expect(await ordem()).toEqual(['producao', 'acionamento', 'trafo']);
+});
+
+test('dentro de cada ferramenta o topo tem só Histórico, Tema e modo dia/noite, e nenhum logo', async ({ page }) => {
   await ponte(page, INSTALADAS);
   for (const [url, historico, dono] of [
-    ['/inicio/index.html', 'Histórico', 'Saile Repo'],
     ['/m/producao/index.html', 'Últimas folhas encerradas', 'Ferracine Prod'],
     ['/m/acionamento/index.html', 'Últimos acionamentos', 'Ermita App'],
     ['/m/trafo/index.html', 'Últimos diagnósticos', 'Ermita App'],
@@ -34,6 +75,12 @@ test('o topo tem só Histórico, Tema e modo dia/noite, na mesma ordem em todas 
     await expect(page.locator('header img')).toHaveCount(0);
     await expect(page.locator('footer')).toContainText(`© ${dono}`);
   }
+  // A Apresentação de Equipe não tem histórico (só texto para copiar): sobram Tema e dia/noite.
+  await page.goto('/m/apresentacao/index.html');
+  await expect(page.locator('header button')).toHaveCount(2);
+  await expect(page.locator('header button').nth(0)).toHaveAttribute('aria-label', 'Escolher o tema');
+  await expect(page.locator('header img')).toHaveCount(0);
+  await expect(page.locator('footer')).toContainText('© Ermita App');
 });
 
 test('abre cada ferramenta e volta; o tema vale para todas', async ({ page }) => {
@@ -195,6 +242,10 @@ for (const { estilo, tema, nome } of APARENCIAS) {
     await page.goto('/inicio/index.html');
     await semAnimacao(page);
     expect(await violacoes(page, 'tela inicial')).toEqual([]);
+    await page.locator('#vista-toggle').click();
+    expect(await violacoes(page, 'tela inicial em grade')).toEqual([]);
+    await page.locator('#organizar-toggle').click();
+    expect(await violacoes(page, 'organizar')).toEqual([]);
   });
 }
 

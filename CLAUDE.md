@@ -11,6 +11,7 @@ Release) só com OK do usuário.**
 | Folha de Produção | `../Ferracine_Prod` |
 | Acionamento | `../Ermita_Acionamento_App` |
 | Diagnóstico de Transformador | `../Ermita_Diagnostico_Trafo_App` |
+| Apresentação de Equipe | `../Ermita_Apresentacao_App` |
 | Botões, temas, PDF, histórico, atualizador, casca Android | `kit/`, e depois `pnpm kit:enviar` |
 | Tela inicial do hub | `casca/` |
 | Quais apps aparecem | `apps.json` |
@@ -43,20 +44,26 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
 
 ## Regras que não aparecem num arquivo só
 
-- **No hub, o topo de toda página tem só histórico, tema e dia/noite, nessa ordem, sem logo nem título** (há teste); no tema XP, só claro, o dia/noite some. A
+- **No hub, o topo de toda página tem só histórico, tema e dia/noite, nessa ordem, sem logo nem título** (há teste); no tema XP, só claro, o dia/noite some.
+  Exceção só na tela inicial (`casca/`): entre o histórico e o tema ficam lista/grade e Organizar (pedido do Bruno, 15/12/2026). A
+  vista e a ordem escolhidas ficam no aparelho (`casca/arranjo.ts`, chaves `ferramentas:inicio:*`) e valem sobre o `ordem` dos
+  `app.json`; app instalado depois entra no fim. App sem histórico (Apresentação) fica só com tema e dia/noite. A
   Folha separada mantém o logo e o nome no topo, como foi publicada (`mostrarMarca` no `main.ts` dela).
 - **Botões, escolhas, cartões e rótulos são só os de `kit/web/dom.ts`**, em todos os apps: sem caixa nativa, pílula nem
   estilo próprio. As ações são as de `kit/web/acoes.ts` (Finalizar, Copiar, Limpar) no fim do formulário, nunca fixas.
 - Cada app guarda em `vendor/` a versão do kit que usa: mudar o kit não muda app nenhum até o `kit:enviar` e uma Release.
 - A ponte (`Ponte.kt`, `kit/web/platform.ts`) é contrato com módulos de versões diferentes: método existente não muda nem
-  sai; método novo exige subir o hub e o `cascaMin` no `app.json` de quem o usa.
+  sai; método novo exige subir o hub e o `cascaMin` no `app.json` de quem o usa, a não ser que o módulo confira se o
+  método existe e tenha um caminho para o hub antigo (`compartilharTexto`, hub 1.0.7: sem ele, `kit/web/compartilhar.ts` cai
+  no link do WhatsApp).
 - Um módulo pode voltar de versão sozinho: formato gravado novo tem de ser legível pela versão anterior (acrescente
   campos opcionais; não mude `versao` do estado nem o sentido de um campo).
 - No hub a origem é compartilhada: toda chave e todo banco levam o id do módulo (`ferramentas:<id>:...`). São comuns
   só o tema, o estilo, os resumos do histórico, a hora da última consulta, o turno da Folha (`ferramentas:turno`, abaixo) e o
   banco do espelho (`ferramentas`, uma chave por módulo, que fica na versão 1 para sempre).
 - **A Folha empresta dados às outras** (`kit/web/turno.ts`, chave `ferramentas:turno`, só no hub): ela grava a equipe e as OSs
-  do turno (número, tipo, UTM) num formato próprio do contrato. No Acionamento e no Trafo a equipe vem sozinha e a lista
+  do turno (número, tipo, UTM) num formato próprio do contrato e, desde a Folha 1.4.33 (kit 1.0.9), o `cabecalho` opcional
+  (nomes, horário, viatura, bodycams) que a Apresentação de Equipe usa. No Acionamento e no Trafo a equipe vem sozinha e a lista
   `campoOcorrencia` (`kit/web/ocorrencia.ts`), acima do número da ocorrência, escreve o número e a UTM nos campos como se
   fossem digitados (a tela grava pelo próprio ouvinte); `equipeAoAbrir` diz quando a equipe entra (formulário novo, vazio e
   com a equipe em branco). A equipe que veio da Folha fica marcada no rascunho (`equipeDaFolha`, opcional, `receberEquipe`)
