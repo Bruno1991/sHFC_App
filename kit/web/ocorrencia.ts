@@ -13,13 +13,14 @@ function escrever(campo: Campo, valor: string): void {
   if (campo.value === valor) return;
   campo.value = valor;
   campo.dispatchEvent(new Event('input'));
-  if (valor) campo.dispatchEvent(new Event('change')); // tira a marca de campo faltando (vazio continua faltando)
+  if (valor) campo.dispatchEvent(new Event('change'));
 }
 
 /**
  * O número da ocorrência com o rótulo e, no hub com ocorrências na Folha de Produção, a lista delas acima do campo (que
  * continua digitável). Escolher uma, ou digitar o número de uma da lista, escreve o número e a UTM no endereço
- * (`enderecoDa`); OS sem número traz só a UTM e põe o foco no número, para digitar.
+ * (`enderecoDa`); OS sem número traz só a UTM (o número digitado à mão fica; vazio, ganha o foco). Trocar o número por um que
+ * não está na lista tira a UTM da ocorrência que estava escolhida.
  */
 export function campoOcorrencia(titulo: string, campos: { numero: Campo; endereco: Campo }, turno: TurnoCompartilhado | null): HTMLElement {
   const oss = ocorrencias(turno);
@@ -36,9 +37,10 @@ export function campoOcorrencia(titulo: string, campos: { numero: Campo; enderec
   const mostrar = (i: number) => (lista.value = i < 0 ? '' : String(i));
 
   function aplicar(os: OSDoTurno): void {
-    escrever(campos.numero, os.numero);
+    // S/N: sai o número de outra ocorrência da lista; o digitado à mão fica.
+    if (os.numero || posicao(campos.numero.value) >= 0) escrever(campos.numero, os.numero);
     escrever(campos.endereco, enderecoDa(os, campos.endereco.value, turno!));
-    if (!os.numero) campos.numero.focus();
+    if (!campos.numero.value.trim()) campos.numero.focus();
   }
 
   lista.addEventListener('change', () => {
@@ -48,9 +50,10 @@ export function campoOcorrencia(titulo: string, campos: { numero: Campo; enderec
   campos.numero.addEventListener('input', () => {
     const i = posicao(campos.numero.value);
     if (i < 0 && escolhida()?.numero === '') return; // S/N escolhida: o número é digitado depois
-    const antes = lista.value;
+    const antes = escolhida();
     mostrar(i);
-    if (i >= 0 && lista.value !== antes) aplicar(oss[i]!);
+    if (i >= 0 && oss[i] !== antes) aplicar(oss[i]!);
+    else if (i < 0 && antes) escrever(campos.endereco, enderecoDa({ ...antes, utm: '' }, campos.endereco.value, turno!));
   });
   mostrar(posicao(campos.numero.value));
   return campoRotulado(titulo, campos.numero, lista);

@@ -58,7 +58,9 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
 - **A Folha empresta dados às outras** (`kit/web/turno.ts`, chave `ferramentas:turno`, só no hub): ela grava a equipe e as OSs
   do turno (número, tipo, UTM) num formato próprio do contrato. No Acionamento e no Trafo a equipe vem sozinha e a lista
   `campoOcorrencia` (`kit/web/ocorrencia.ts`), acima do número da ocorrência, escreve o número e a UTM nos campos como se
-  fossem digitados (a tela grava pelo próprio ouvinte); `equipeAoAbrir` diz quando a equipe entra. Mudar o contrato: só
+  fossem digitados (a tela grava pelo próprio ouvinte); `equipeAoAbrir` diz quando a equipe entra (formulário novo, vazio e
+  com a equipe em branco). A equipe não conta no `estaVazio` dos apps: senão a que veio sozinha travaria o Editar do
+  histórico. Escolher S/N não apaga número digitado à mão. Mudar o contrato: só
   acrescente campos (módulos de versões diferentes leem a mesma chave).
 - `pronto()` (em `iniciar.ts`) só depois de a tela abrir: é o que confirma a versão. Não antecipe.
 - O atalho na tela do celular depende do nome `<pacote>.MainActivity` (o `activity-alias` do manifesto): não mude.
