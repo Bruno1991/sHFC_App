@@ -1,34 +1,50 @@
-import { gravarTurno, lerTurno, temMedicao, type TurnoCompartilhado } from 'kit-campo/turno';
-import { expect, it } from 'vitest';
+import { enderecoDa, gravarTurno, lerTurno, ocorrencias, rotuloOcorrencia, type TurnoCompartilhado } from 'kit-campo/turno';
+import { describe, expect, it } from 'vitest';
 
 function memoria() {
   const m = new Map<string, string>();
-  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), m };
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) };
 }
 
-const medicoes = { correntes: { A: '12', B: '', C: '' }, neutro: '', tensoes: { A: '', B: '', C: '' }, tensoesFF: { AB: '', BC: '', CA: '' } };
-const turno: TurnoCompartilhado = { equipe: 'EQ01', oss: [{ numero: '123', tipo: 'COMERCIAL', utm: '20L 1 2', medicoes }] };
+const turno: TurnoCompartilhado = {
+  equipe: 'EQ01',
+  oss: [
+    { numero: '900', tipo: 'COMERCIAL', utm: '20L 9 9' },
+    { numero: '123', tipo: 'OCORRENCIA', utm: '20L 1 1' },
+    { numero: '', tipo: 'OCORRENCIA', utm: '20L 2 2' },
+    { numero: '', tipo: 'OCORRENCIA', utm: '' },
+    { numero: '456', tipo: 'OCORRENCIA', utm: '' },
+    { numero: '123', tipo: 'OCORRENCIA', utm: '20L 3 3' },
+  ],
+};
 
-it('fora do hub não grava nem lê', () => {
-  gravarTurno(turno);
-  expect(lerTurno()).toBeNull();
+describe('turno da Folha no hub', () => {
+  it('fora do hub não grava nem lê', () => {
+    gravarTurno(turno);
+    expect(lerTurno()).toBeNull();
+  });
+
+  it('lê o que gravou; de outra versão, OS de tipo desconhecido sai e campo novo é ignorado', () => {
+    const s = memoria();
+    gravarTurno(turno, s);
+    expect(lerTurno(s)).toEqual(turno);
+    s.setItem('ferramentas:turno', JSON.stringify({ equipe: 'EQ', oss: [{ numero: '1', tipo: 'X' }, { numero: '2', tipo: 'OCORRENCIA', novo: 1 }] }));
+    expect(lerTurno(s)).toEqual({ equipe: 'EQ', oss: [{ numero: '2', tipo: 'OCORRENCIA', utm: '' }] });
+    s.setItem('ferramentas:turno', '{ruim');
+    expect(lerTurno(s)).toBeNull();
+  });
+
+  it('ocorrências: só ocorrência, sem repetir número, S/N só com UTM', () => {
+    expect(ocorrencias(turno).map(rotuloOcorrencia)).toEqual(['123', 'S/N · 20L 2 2', '456']);
+    expect(ocorrencias(null)).toEqual([]);
+  });
+
+  it('endereço: o digitado fica e só a linha da UTM da Folha muda', () => {
+    const [oc123, sn, oc456] = ocorrencias(turno);
+    expect(enderecoDa(oc123!, '', turno)).toBe('20L 1 1');
+    expect(enderecoDa(oc123!, 'Rua A, após a ponte', turno)).toBe('Rua A, após a ponte\n20L 1 1');
+    expect(enderecoDa(sn!, 'Rua A, após a ponte\n20L 1 1', turno)).toBe('Rua A, após a ponte\n20L 2 2');
+    expect(enderecoDa(oc456!, '20L 1 1', turno)).toBe('');
+    expect(enderecoDa(oc456!, 'Rua A\n20L 2 2\n', turno)).toBe('Rua A');
+  });
 });
-
-it('lê o que gravou', () => {
-  const s = memoria();
-  gravarTurno(turno, s);
-  expect(lerTurno(s)).toEqual(turno);
-});
-
-it('dado de outra versão: OS de tipo desconhecido sai, campo que falta volta vazio', () => {
-  const s = memoria();
-  s.setItem('ferramentas:turno', JSON.stringify({ equipe: 'EQ', oss: [{ numero: '1', tipo: 'X' }, { numero: '2', tipo: 'OCORRENCIA' }], novo: 1 }));
-  const t = lerTurno(s)!;
-  expect(t.oss).toHaveLength(1);
-  expect(t.oss[0]).toMatchObject({ numero: '2', utm: '' });
-  expect(temMedicao(t.oss[0]!.medicoes)).toBe(false);
-  s.setItem('ferramentas:turno', '{ruim');
-  expect(lerTurno(s)).toBeNull();
-});
-
-it('temMedicao', () => expect(temMedicao(medicoes)).toBe(true));

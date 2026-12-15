@@ -5,24 +5,15 @@ import { noHub } from './platform';
 /**
  * O que a Folha de Produção deixa para as outras ferramentas dentro do hub: a equipe e as OSs do turno aberto. Contrato
  * estável entre módulos que se atualizam separados: a Folha monta isto a partir do formato dela e quem lê não conhece o
- * formato da Folha. Só existe no hub (no app separado e no navegador cada ferramenta tem o próprio espaço e não vê as
- * outras): fora dele, gravar não faz nada e ler devolve null.
+ * formato da Folha (mudar: só acrescentar campos). Só existe no hub (no app separado e no navegador cada ferramenta tem
+ * o próprio espaço e não vê as outras): fora dele, gravar não faz nada e ler devolve null.
  */
-export interface MedicoesOS {
-  correntes: { A: string; B: string; C: string };
-  neutro: string;
-  /** Fase-neutro. */
-  tensoes: { A: string; B: string; C: string };
-  tensoesFF: { AB: string; BC: string; CA: string };
-}
-
 export interface OSDoTurno {
   /** '' = OS sem número (S/N). */
   numero: string;
   tipo: 'COMERCIAL' | 'OCORRENCIA';
+  /** '' = a UTM não foi pega na Folha. */
   utm: string;
-  /** Correntes e tensões medidas na OS ('' = não medido). */
-  medicoes: MedicoesOS;
 }
 
 export interface TurnoCompartilhado {
@@ -34,26 +25,10 @@ export interface TurnoCompartilhado {
 
 const CHAVE = 'ferramentas:turno';
 
-/** Lê só os campos pedidos, como texto. */
-const textos =
-  <K extends string>(...chaves: K[]) =>
-  (v: unknown): Record<K, string> => {
-    const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>;
-    return Object.fromEntries(chaves.map((k) => [k, texto(o[k])])) as Record<K, string>;
-  };
-
-const MEDICOES: Esquema<MedicoesOS> = {
-  correntes: textos('A', 'B', 'C'),
-  neutro: texto,
-  tensoes: textos('A', 'B', 'C'),
-  tensoesFF: textos('AB', 'BC', 'CA'),
-};
-
 const OS: Esquema<OSDoTurno> = {
   numero: texto,
   tipo: (v) => (v === 'COMERCIAL' || v === 'OCORRENCIA' ? v : INVALIDO),
   utm: texto,
-  medicoes: (v) => montar(MEDICOES, v && typeof v === 'object' ? v : {})!,
 };
 
 const TURNO: Esquema<TurnoCompartilhado> = { equipe: texto, oss: (v) => lista(OS, v) };
@@ -82,7 +57,37 @@ export function lerTurno(store: KeyValueStore | null = doHub()): TurnoCompartilh
   }
 }
 
-/** Há alguma medida nesta OS. */
-export function temMedicao(m: MedicoesOS): boolean {
-  return [...Object.values(m.correntes), m.neutro, ...Object.values(m.tensoes), ...Object.values(m.tensoesFF)].some((v) => v.trim() !== '');
+/**
+ * Equipe que um formulário recebe ao abrir: a do turno da Folha, se ele for novo e estiver vazio. Na correção de um
+ * registro do histórico vale a equipe daquele dia, e o que já foi digitado fica.
+ */
+export function equipeAoAbrir(turno: TurnoCompartilhado | null, novoEVazio: boolean): string | null {
+  return novoEVazio && turno?.equipe ? turno.equipe : null;
+}
+
+/** As ocorrências do turno que dá para escolher: com número (sem repetir) ou, sem número, com a UTM. */
+export function ocorrencias(turno: TurnoCompartilhado | null): OSDoTurno[] {
+  const vistos = new Set<string>();
+  return (turno?.oss ?? []).filter((o) => {
+    if (o.tipo !== 'OCORRENCIA' || !(o.numero || o.utm)) return false;
+    if (!o.numero) return true;
+    if (vistos.has(o.numero)) return false;
+    vistos.add(o.numero);
+    return true;
+  });
+}
+
+/** Como a ocorrência aparece na lista: o número, ou "S/N · UTM". */
+export const rotuloOcorrencia = (o: OSDoTurno): string => o.numero || `S/N · ${o.utm}`;
+
+/**
+ * Endereço depois de escolher a ocorrência `os`: o que foi digitado fica (no Acionamento é também "como chegar lá") e só
+ * a linha da UTM muda: sai a UTM de outra ocorrência da Folha escolhida antes e entra a desta, por último. Sem UTM na
+ * Folha, fica só o digitado.
+ */
+export function enderecoDa(os: OSDoTurno, atual: string, turno: TurnoCompartilhado): string {
+  const daFolha = new Set(turno.oss.map((o) => o.utm).filter(Boolean));
+  const digitado = atual.split('\n').filter((l) => !daFolha.has(l.trim()));
+  while (digitado.length && !digitado.at(-1)!.trim()) digitado.pop();
+  return [...digitado, ...(os.utm ? [os.utm] : [])].join('\n');
 }
