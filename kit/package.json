@@ -1,6 +1,6 @@
 {
   "name": "kit-campo",
-  "version": "1.0.9",
+  "version": "1.0.10",
   "private": true,
   "description": "Base dos apps de campo: tela, temas, PDF, histórico, casca Android, empacotamento e Release",
   "type": "module",

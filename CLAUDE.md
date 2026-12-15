@@ -64,8 +64,9 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
 - **A Folha empresta dados às outras** (`kit/web/turno.ts`, chave `ferramentas:turno`, só no hub): ela grava a equipe e as OSs
   do turno (número, tipo, UTM) num formato próprio do contrato e, desde a Folha 1.4.33 (kit 1.0.9), o `cabecalho` opcional
   (nomes, horário, viatura, bodycams) que a Apresentação de Equipe usa. No Acionamento e no Trafo a equipe vem sozinha e a lista
-  `campoOcorrencia` (`kit/web/ocorrencia.ts`), acima do número da ocorrência, escreve o número e a UTM nos campos como se
-  fossem digitados (a tela grava pelo próprio ouvinte); `equipeAoAbrir` diz quando a equipe entra (formulário novo, vazio e
+  `campoOcorrencia` (`kit/web/ocorrencia.ts`, kit 1.0.10) é o único controle do número: as ocorrências da Folha e
+  "Outro (digitar)", que (como uma OS S/N) mostra o campo do número; nunca lista e campo juntos. Ela escreve o número e a UTM
+  nos campos como se fossem digitados (a tela grava pelo próprio ouvinte); `equipeAoAbrir` diz quando a equipe entra (formulário novo, vazio e
   com a equipe em branco). A equipe que veio da Folha fica marcada no rascunho (`equipeDaFolha`, opcional, `receberEquipe`)
   e não conta para o formulário estar em uso (`semEquipeDaFolha` no `FORMULARIO` de cada app): senão travaria o Editar do
   histórico; com a marca, a de um turno anterior também é trocada ao abrir, em vez de ficar presa. Escolher S/N não apaga número digitado à mão; trocar
