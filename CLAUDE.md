@@ -63,6 +63,11 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
   histórico. Escolher S/N não apaga número digitado à mão. Mudar o contrato: só
   acrescente campos (módulos de versões diferentes leem a mesma chave).
 - `pronto()` (em `iniciar.ts`) só depois de a tela abrir: é o que confirma a versão. Não antecipe.
+- **Política de conteúdo (CSP)** em toda página (`pagina.html` + `politica()` em `kit/vite.mjs`): só script do próprio app
+  (o embutido do tema entra pelo hash, calculado no build) e nada de conexão, imagem ou fonte de fora. Precisar de algo
+  externo (um `fetch` para outro site, por exemplo) exige mudar a política; script embutido novo entra sozinho no hash.
+- Estado ilegível ao abrir (`armazem.ts`) fica guardado em `<chave>:ilegivel` antes de a primeira gravação passar por cima.
+- O APK não faz backup na nuvem nem por adb (`allowBackup="false"`): são dados de campo. A cópia na troca de aparelho fica.
 - O atalho na tela do celular depende do nome `<pacote>.MainActivity` (o `activity-alias` do manifesto): não mude.
 
 ## App novo no hub

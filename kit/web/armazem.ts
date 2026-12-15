@@ -52,7 +52,20 @@ export function criarArmazem<T>(chave: string, montarDados: (raw: unknown) => T 
   }
 
   /**
-   * Lê o estado salvo; ausente ou corrompido vira vazio (e não é sobrescrito). Se o formato mudou, grava já no atual.
+   * Dado que não deu para ler (corrompido ou de uma versão que esta não entende): fica numa chave à parte, porque a
+   * primeira gravação depois de abrir passa por cima dele. Só um (o mais recente).
+   */
+  function guardarIlegivel(store: KeyValueStore, raw: string): void {
+    try {
+      if (store.getItem(`${chave}:ilegivel`) !== raw) store.setItem(`${chave}:ilegivel`, raw);
+    } catch {
+      // sem espaço: não há o que fazer
+    }
+  }
+
+  /**
+   * Lê o estado salvo; ausente vira vazio, e corrompido também (guardado à parte, `guardarIlegivel`). Se o formato
+   * mudou, grava já no atual.
    * `espelho` (lido ANTES: gravar primeiro passaria por cima dele) vale se for mais novo que o localStorage (o Chrome
    * grava em disco com atraso e o Android pode ter matado o app) ou se o localStorage sumiu ou está ilegível.
    */
@@ -70,7 +83,10 @@ export function criarArmazem<T>(chave: string, montarDados: (raw: unknown) => T 
       saveData(store, recuperado);
       return recuperado;
     }
-    if (!data) return vazio();
+    if (!data) {
+      if (raw !== null) guardarIlegivel(store, raw);
+      return vazio();
+    }
     if (JSON.stringify(data) !== raw) saveData(store, data);
     return data;
   }
