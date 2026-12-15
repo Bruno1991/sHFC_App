@@ -53,6 +53,16 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
     }
 
     /**
+     * Texto puro pela lista de compartilhamento do Android (WhatsApp, SMS...). O link wa.me não serve para texto com emoji:
+     * sem o WhatsApp instalado ele cai na página web, que troca cada emoji por "?". Desde o hub 1.0.7.
+     */
+    @JavascriptInterface
+    fun compartilharTexto(texto: String): String = tenta("compartilhar o texto", ".") {
+        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texto)
+        start(Intent.createChooser(send, "Compartilhar"))
+    }
+
+    /**
      * Envia as fotos (array JSON de base64 de JPEG) com o texto: direto para o WhatsApp, se só um estiver instalado,
      * ou pela lista de apps do Android. O WhatsApp abre na escolha do contato ou grupo.
      */

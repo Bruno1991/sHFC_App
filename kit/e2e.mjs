@@ -43,6 +43,8 @@ export async function ponte(page, estado = NO_HUB) {
       procurar: anota('procurar'),
       atualizar: anota('atualizar'),
       pronto: anota('pronto'),
+      abrirWhatsApp: anota('abrirWhatsApp'),
+      compartilharTexto: anota('compartilharTexto'),
     };
   }, estado);
 }

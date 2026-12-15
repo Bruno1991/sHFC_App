@@ -34,6 +34,17 @@ describe('turno da Folha no hub', () => {
     expect(lerTurno(s)).toBeNull();
   });
 
+  it('cabeçalho do turno: opcional (Folha antiga não manda); ilegível sai, lista sem texto em branco', () => {
+    const s = memoria();
+    const cabecalho = { eletricistas: ['JOÃO', 'PEDRO'], horaInicio: '09:00', horaFim: '18:00', viatura: '3152', bodycams: ['77'] };
+    gravarTurno({ ...turno, cabecalho }, s);
+    expect(lerTurno(s)?.cabecalho).toEqual(cabecalho);
+    s.setItem('ferramentas:turno', JSON.stringify({ equipe: 'EQ', oss: [], cabecalho: { eletricistas: ['A', '', 3], viatura: 9, bodycams: 'x' } }));
+    expect(lerTurno(s)).toEqual({ equipe: 'EQ', oss: [], cabecalho: { eletricistas: ['A'], horaInicio: '', horaFim: '', viatura: '', bodycams: [] } });
+    s.setItem('ferramentas:turno', JSON.stringify({ equipe: 'EQ', oss: [], cabecalho: 'ruim' }));
+    expect(lerTurno(s)).toEqual({ equipe: 'EQ', oss: [] });
+  });
+
   it('ocorrências: só ocorrência, sem repetir número, S/N só com UTM', () => {
     expect(ocorrencias(turno).map(rotuloOcorrencia)).toEqual(['123', 'S/N · 20L 2 2', '456']);
     expect(ocorrencias(null)).toEqual([]);

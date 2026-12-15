@@ -19,6 +19,11 @@ interface AndroidBridge {
   setSystemBars(color: string, dark: boolean): void;
   /** Abre um link https://wa.me/... */
   abrirWhatsApp(url: string): string;
+  /**
+   * Texto pela lista de compartilhamento do Android. Só nas cascas do kit 1.0.9 em diante (hub 1.0.7): quem usa confere se
+   * existe e, num hub antigo, cai no `abrirWhatsApp`.
+   */
+  compartilharTexto?(texto: string): string;
   /** Fotos (JSON com a lista de JPEGs em base64) + texto para o WhatsApp. */
   enviarFotos(texto: string, fotosJson: string): string;
   /** Foto da câmera que chegou depois de o Android reabrir o app: JPEG em base64, ou "". Entregue uma vez só. */

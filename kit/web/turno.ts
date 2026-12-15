@@ -16,11 +16,26 @@ export interface OSDoTurno {
   utm: string;
 }
 
+/** O cabeçalho do turno, para a Apresentação de Equipe. Só vem da Folha 1.4.33 em diante. */
+export interface CabecalhoDoTurno {
+  /** O eletricista 1 e, na dupla, o 2 (só os nomes preenchidos). */
+  eletricistas: string[];
+  /** HH:MM; '' = não preenchido. */
+  horaInicio: string;
+  horaFim: string;
+  /** Número da viatura (a frota). */
+  viatura: string;
+  /** As bodycams preenchidas, uma por eletricista. */
+  bodycams: string[];
+}
+
 export interface TurnoCompartilhado {
   /** Equipe do turno aberto (sem turno, a do último). */
   equipe: string;
   /** A OS em preenchimento primeiro, depois as concluídas da mais recente para a mais antiga. */
   oss: OSDoTurno[];
+  /** Ausente nas Folhas anteriores à 1.4.33 e enquanto não houver turno nenhum. */
+  cabecalho?: CabecalhoDoTurno;
 }
 
 const CHAVE = 'ferramentas:turno';
@@ -31,7 +46,12 @@ const OS: Esquema<OSDoTurno> = {
   utm: texto,
 };
 
-const TURNO: Esquema<TurnoCompartilhado> = { equipe: texto, oss: (v) => lista(OS, v) };
+/** Lista de textos: o que não é texto, ou está em branco, sai. */
+const textos = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string' && x.trim() !== '') : []);
+
+const CABECALHO: Esquema<CabecalhoDoTurno> = { eletricistas: textos, horaInicio: texto, horaFim: texto, viatura: texto, bodycams: textos };
+
+const TURNO: Esquema<TurnoCompartilhado> = { equipe: texto, oss: (v) => lista(OS, v), cabecalho: (v) => montar(CABECALHO, v) };
 
 const doHub = (): KeyValueStore | null => (noHub ? localStorage : null);
 
