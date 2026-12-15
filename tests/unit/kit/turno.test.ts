@@ -1,4 +1,4 @@
-import { enderecoDa, gravarTurno, lerTurno, ocorrencias, rotuloOcorrencia, semEquipeDaFolha, semUtm, type TurnoCompartilhado } from 'kit-campo/turno';
+import { enderecoDa, gravarTurno, lerTurno, ocorrencias, receberEquipe, rotuloOcorrencia, semEquipeDaFolha, semUtm, type TurnoCompartilhado } from 'kit-campo/turno';
 import { describe, expect, it } from 'vitest';
 
 function memoria() {
@@ -58,5 +58,27 @@ describe('turno da Folha no hub', () => {
     expect(semEquipeDaFolha({ equipe: 'EQ01', x: 1 }, turno)).toEqual({ equipe: '', x: 1 });
     expect(semEquipeDaFolha({ equipe: 'OUTRA' }, turno)).toEqual({ equipe: 'OUTRA' });
     expect(semEquipeDaFolha({ equipe: 'EQ01' }, null)).toEqual({ equipe: 'EQ01' });
+  });
+
+  it('semEquipeDaFolha: a marcada como vinda da Folha não conta nem depois de o turno mudar; trocada à mão, conta', () => {
+    expect(semEquipeDaFolha({ equipe: 'EQ00', equipeDaFolha: 'EQ00', x: 1 }, turno)).toEqual({ equipe: '', x: 1 });
+    expect(semEquipeDaFolha({ equipe: 'EQ00', equipeDaFolha: 'EQ00' }, null)).toEqual({ equipe: '' });
+    expect(semEquipeDaFolha({ equipe: 'MINHA', equipeDaFolha: 'EQ00' }, turno)).toEqual({ equipe: 'MINHA' });
+  });
+
+  it('receberEquipe: vazio recebe a do turno (e troca a de um turno anterior); digitada ou correção, fica', () => {
+    const vazio = (d: { equipe: string; x: string }) => !d.equipe && !d.x;
+    const novo = { equipe: '', x: '' };
+    receberEquipe(novo, true, vazio, turno);
+    expect(novo).toEqual({ equipe: 'EQ01', equipeDaFolha: 'EQ01', x: '' });
+    const velho = { equipe: 'EQ00', equipeDaFolha: 'EQ00', x: '' };
+    receberEquipe(velho, true, vazio, turno);
+    expect(velho).toEqual({ equipe: 'EQ01', equipeDaFolha: 'EQ01', x: '' });
+    const digitada = { equipe: 'MINHA', x: '' };
+    receberEquipe(digitada, true, vazio, turno);
+    expect(digitada).toEqual({ equipe: 'MINHA', x: '' });
+    const correcao = { equipe: '', x: '' };
+    receberEquipe(correcao, false, vazio, turno);
+    expect(correcao).toEqual({ equipe: '', x: '' });
   });
 });

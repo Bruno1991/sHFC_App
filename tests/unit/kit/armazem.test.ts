@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { criarArmazem, type KeyValueStore, lerChave } from '../../../kit/web/armazem';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { criarArmazem, type KeyValueStore, lerChave, PRAZO_ILEGIVEL } from '../../../kit/web/armazem';
 
 interface Dados {
   versao: 1;
@@ -18,6 +18,7 @@ const armazem = criarArmazem<Dados>(
 );
 
 describe('armazém', () => {
+  afterEach(() => vi.useRealTimers());
   it('dado ilegível fica guardado à parte: a primeira gravação não o perde', () => {
     const store = memoria({ 'teste:v1': '{"versao":2,"nome":"de uma versão nova"' });
     expect(armazem.loadData(store)).toEqual({ versao: 1, nome: '' });
@@ -52,6 +53,27 @@ describe('armazém', () => {
     const store = memoria({ 'teste:v1': '{"versao":2,"nome":"mais novo"}', 'teste:v1:seq': '5' });
     expect(armazem.loadData(store, { seq: 3, json: '{"versao":1,"nome":"anterior"}' })).toEqual({ versao: 1, nome: 'anterior' });
     expect(store.itens['teste:v1:ilegivel']).toBe('{"versao":2,"nome":"mais novo"}');
+  });
+
+  it('a cópia do ilegível sai depois do prazo (e as fotos dela com ela)', () => {
+    vi.useFakeTimers({ now: 1_000_000 });
+    const store = memoria({ 'teste:v1': '{quebrado' });
+    armazem.loadData(store);
+    armazem.saveData(store, { versao: 1, nome: 'novo' });
+    vi.setSystemTime(1_000_000 + PRAZO_ILEGIVEL);
+    armazem.loadData(store);
+    expect(store.itens['teste:v1:ilegivel']).toBe('{quebrado');
+    vi.setSystemTime(1_000_001 + PRAZO_ILEGIVEL);
+    armazem.loadData(store);
+    expect(store.itens['teste:v1:ilegivel']).toBe('');
+  });
+
+  it('cópia sem data (de antes do prazo) começa a contar ao abrir', () => {
+    vi.useFakeTimers({ now: 5_000 });
+    const store = memoria({ 'teste:v1': '{"versao":1,"nome":"x"}', 'teste:v1:ilegivel': '{velho' });
+    armazem.loadData(store);
+    expect(store.itens['teste:v1:ilegivel:em']).toBe('5000');
+    expect(store.itens['teste:v1:ilegivel']).toBe('{velho');
   });
 
   it('sem acesso ao localStorage, ler não derruba a abertura', () => {

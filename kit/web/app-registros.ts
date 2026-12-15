@@ -61,9 +61,10 @@ export interface Props<D> {
 export function startRegistros<D>(p: Props<D>): void {
   const { registros, textos, store } = p;
   const Nome = textos.nome.charAt(0).toUpperCase() + textos.nome.slice(1);
-  // Antes de loadData, que regrava; a cópia do ilegível também tem fotos.
-  const conhecidos = idsGravados(lerChave(store, registros.chave), p.espelho?.json, lerChave(store, chaveIlegivel(registros.chave)));
+  // O gravado, antes de loadData, que regrava; a cópia do ilegível, depois (loadData a cria ou a vence pelo prazo).
+  const gravado = lerChave(store, registros.chave);
   const data: Estado<D> = registros.loadData(store, p.espelho);
+  const conhecidos = idsGravados(gravado, p.espelho?.json, lerChave(store, chaveIlegivel(registros.chave)));
   /** Abortado ao redesenhar a tela: o que ela deixou em andamento (anexar fotos) não volta. */
   let tela = new AbortController();
   let fotosNoFormulario = 0;

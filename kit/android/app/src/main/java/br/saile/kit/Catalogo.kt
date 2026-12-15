@@ -69,8 +69,14 @@ data class AppDoHub(val id: String, val repo: String) {
  */
 data class Publicacao(val apk: Pacote?, val modulo: ItemModulo?, val apps: List<AppDoHub>) {
     companion object {
-        /** Lê e confere a publicação do app [id]; `prefixo`: as Releases do repositório dele. Qualquer problema é erro. */
-        fun abrir(texto: String, chavePublica: ByteArray, id: String, prefixo: String, base64: (String) -> ByteArray): Publicacao {
+        /**
+         * Lê e confere a publicação do app [id]; `prefixo`: as Releases do repositório dele. Qualquer problema é erro.
+         * `validoAte` (ms, assinado) barra uma publicação velha servida de novo; sem ele (publicações antigas) vale.
+         */
+        fun abrir(
+            texto: String, chavePublica: ByteArray, id: String, prefixo: String,
+            agora: Long = System.currentTimeMillis(), base64: (String) -> ByteArray,
+        ): Publicacao {
             val envelope = JSONObject(texto)
             val dados = base64(envelope.getString("dados"))
             val chave = KeyFactory.getInstance("EC").generatePublic(X509EncodedKeySpec(chavePublica))
@@ -82,6 +88,8 @@ data class Publicacao(val apk: Pacote?, val modulo: ItemModulo?, val apps: List<
             check(ok) { "a publicação não tem a assinatura certa" }
             val o = JSONObject(String(dados, Charsets.UTF_8))
             check(o.optString("id") == id) { "a publicação é de outro app" }
+            val validoAte = o.optLong("validoAte", 0L)
+            check(validoAte <= 0L || agora <= validoAte) { "a publicação venceu" }
             val versao = checkNotNull(Versao.ler(o.optString("versao"))) { "a publicação não tem versão" }
             val ficha = Ficha.ler(o)
             val cascaMin = Versao.ler(o.optString("cascaMin"))

@@ -59,8 +59,9 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
   do turno (número, tipo, UTM) num formato próprio do contrato. No Acionamento e no Trafo a equipe vem sozinha e a lista
   `campoOcorrencia` (`kit/web/ocorrencia.ts`), acima do número da ocorrência, escreve o número e a UTM nos campos como se
   fossem digitados (a tela grava pelo próprio ouvinte); `equipeAoAbrir` diz quando a equipe entra (formulário novo, vazio e
-  com a equipe em branco). A equipe que veio da Folha não conta para o formulário estar em uso (`semEquipeDaFolha` no
-  `FORMULARIO` de cada app): senão travaria o Editar do histórico. Escolher S/N não apaga número digitado à mão; trocar
+  com a equipe em branco). A equipe que veio da Folha fica marcada no rascunho (`equipeDaFolha`, opcional, `receberEquipe`)
+  e não conta para o formulário estar em uso (`semEquipeDaFolha` no `FORMULARIO` de cada app): senão travaria o Editar do
+  histórico; com a marca, a de um turno anterior também é trocada ao abrir, em vez de ficar presa. Escolher S/N não apaga número digitado à mão; trocar
   o número por um fora da lista tira só a UTM da anterior (`semUtm`). Mudar o contrato: só
   acrescente campos (módulos de versões diferentes leem a mesma chave).
 - `pronto()` (em `iniciar.ts`) só depois de a tela abrir: é o que confirma a versão. Não antecipe.
@@ -68,7 +69,10 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
   (o embutido do tema entra pelo hash, calculado no build) e nada de conexão, imagem ou fonte de fora. Precisar de algo
   externo (um `fetch` para outro site, por exemplo) exige mudar a política; script embutido novo entra sozinho no hash.
 - Estado ilegível ao abrir (`armazem.ts`) fica guardado em `<chave>:ilegivel` antes de a primeira gravação passar por cima
-  (as fotos dele também ficam); sem espaço para o estado atual, a cópia sai ('').
+  (as fotos dele também ficam); sem espaço para o estado atual, ou 30 dias depois (`PRAZO_ILEGIVEL`, data em
+  `<chave>:ilegivel:em`), a cópia sai ('') e as fotos dela também.
+- `publicacao.json` leva `validoAte` (assinado, 2 anos): vencida, o hub recusa (`Catalogo.kt`); sem o campo (publicações
+  antigas) vale. App sem Release por 2 anos some das atualizações até a próxima Release.
 - O APK não faz backup na nuvem nem por adb (`allowBackup="false"`): são dados de campo. A cópia na troca de aparelho fica.
 - O atalho na tela do celular depende do nome `<pacote>.MainActivity` (o `activity-alias` do manifesto): não mude.
 

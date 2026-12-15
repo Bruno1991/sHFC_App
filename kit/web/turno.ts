@@ -65,12 +65,35 @@ export function equipeAoAbrir(turno: TurnoCompartilhado | null, novoEVazio: bool
   return novoEVazio && turno?.equipe ? turno.equipe : null;
 }
 
+/** Formulário que recebe a equipe da Folha. `equipeDaFolha`: a que entrou sozinha (campo opcional no gravado). */
+export interface ComEquipe {
+  equipe: string;
+  equipeDaFolha?: string;
+}
+
+/** Leitor de `equipeDaFolha` para o esquema de cada app. */
+export const lerEquipeDaFolha = (v: unknown): string | undefined => (typeof v === 'string' && v ? v : undefined);
+
 /**
  * O formulário como conta para dizer se está em uso (Editar do histórico, Finalizar): a equipe que veio sozinha da Folha
- * não conta; outra, digitada, conta. Fora do hub (sem turno) nada muda.
+ * (a marcada em `equipeDaFolha`, mesmo de um turno que já mudou, ou a do turno atual) não conta; outra, digitada, conta.
+ * `equipeDaFolha` nunca conta. Fora do hub, sem nada marcado, nada muda.
  */
-export function semEquipeDaFolha<T extends { equipe: string }>(d: T, turno: TurnoCompartilhado | null = lerTurno()): T {
-  return turno?.equipe && d.equipe.trim() === turno.equipe ? { ...d, equipe: '' } : d;
+export function semEquipeDaFolha<T extends ComEquipe>(d: T, turno: TurnoCompartilhado | null = lerTurno()): T {
+  const equipe = d.equipe.trim();
+  const daFolha = equipe !== '' && (equipe === d.equipeDaFolha || equipe === turno?.equipe);
+  if (!daFolha && d.equipeDaFolha === undefined) return d;
+  // Mesma ordem de campos (há app que compara o JSON com o vazio); `undefined` some do JSON.
+  return { ...d, equipe: daFolha ? '' : d.equipe, equipeDaFolha: undefined };
+}
+
+/**
+ * Ao abrir (`novo`: não é correção do histórico): formulário vazio, sem contar a equipe que veio da Folha, recebe a
+ * equipe do turno, marcada em `equipeDaFolha`. Assim a de um turno anterior também é trocada; digitada à mão, fica.
+ */
+export function receberEquipe<T extends ComEquipe>(d: T, novo: boolean, estaVazio: (d: T) => boolean, turno = lerTurno()): void {
+  const equipe = equipeAoAbrir(turno, novo && estaVazio(semEquipeDaFolha(d, turno)));
+  if (equipe) Object.assign(d, { equipe, equipeDaFolha: equipe });
 }
 
 /** As ocorrências do turno que dá para escolher: com número (sem repetir) ou, sem número, com a UTM. */

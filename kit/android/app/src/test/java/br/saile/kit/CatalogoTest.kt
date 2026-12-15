@@ -25,8 +25,15 @@ class CatalogoTest {
         return """{"dados":"${e.encodeToString(adulterar(dados).toByteArray())}","assinatura":"${e.encodeToString(s)}"}"""
     }
 
-    private fun abrir(texto: String, id: String = "trafo", chave: ByteArray = chaves.public.encoded) =
-        Publicacao.abrir(texto, chave, id, p) { Base64.getDecoder().decode(it) }
+    private fun abrir(texto: String, id: String = "trafo", chave: ByteArray = chaves.public.encoded, agora: Long = 1_000L) =
+        Publicacao.abrir(texto, chave, id, p, agora) { Base64.getDecoder().decode(it) }
+
+    @Test
+    fun `publicacao vencida nao vale e sem validade continua valendo`() {
+        assertEquals(Versao(1, 1, 0), abrir(assinado(publicacao(extra = ",\"validoAte\":2000"))).modulo!!.pacote.versao)
+        assertThrows(IllegalStateException::class.java) { abrir(assinado(publicacao(extra = ",\"validoAte\":2000")), agora = 2_001L) }
+        assertEquals(Versao(1, 1, 0), abrir(assinado(publicacao()), agora = Long.MAX_VALUE).modulo!!.pacote.versao)
+    }
 
     @Test
     fun `uma Release serve ao hub (modulo) e ao app separado (APK)`() {

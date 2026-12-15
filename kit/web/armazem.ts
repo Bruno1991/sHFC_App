@@ -14,6 +14,9 @@ export function lerChave(store: KeyValueStore, chave: string): string | null {
 /** Onde fica o estado que não deu para ler (`guardarIlegivel`); '' = nenhum. */
 export const chaveIlegivel = (chave: string): string => `${chave}:ilegivel`;
 
+/** Quanto tempo a cópia do ilegível (e as fotos dela) fica: depois sai, ao abrir. */
+export const PRAZO_ILEGIVEL = 30 * 24 * 3600 * 1000;
+
 interface Armazem<T> {
   loadData(store: KeyValueStore, espelho?: Gravacao | null): T;
   saveData(store: KeyValueStore, data: T): boolean;
@@ -26,6 +29,7 @@ interface Armazem<T> {
  */
 export function criarArmazem<T>(chave: string, montarDados: (raw: unknown) => T | undefined, vazio: () => T): Armazem<T> {
   const chaveSeq = `${chave}:seq`;
+  const chaveIlegivelEm = `${chaveIlegivel(chave)}:em`;
   /** Última gravação feita nesta abertura: a contagem não volta atrás nem com o localStorage fora do ar. */
   const contagem = new WeakMap<KeyValueStore, number>();
 
@@ -80,9 +84,26 @@ export function criarArmazem<T>(chave: string, montarDados: (raw: unknown) => T 
    */
   function guardarIlegivel(store: KeyValueStore, raw: string): void {
     try {
-      if (store.getItem(chaveIlegivel(chave)) !== raw) store.setItem(chaveIlegivel(chave), raw);
+      if (store.getItem(chaveIlegivel(chave)) === raw) return;
+      store.setItem(chaveIlegivel(chave), raw);
+      store.setItem(chaveIlegivelEm, String(Date.now()));
     } catch {
       // sem espaço: não há o que fazer
+    }
+  }
+
+  /**
+   * A cópia sai depois de `PRAZO_ILEGIVEL` (as fotos dela deixam de ser guardadas). Cópia sem data (de antes dela)
+   * começa a contar agora.
+   */
+  function vencerIlegivel(store: KeyValueStore): void {
+    try {
+      if (!store.getItem(chaveIlegivel(chave))) return;
+      const em = Number(store.getItem(chaveIlegivelEm)) || 0;
+      if (!em) store.setItem(chaveIlegivelEm, String(Date.now()));
+      else if (Date.now() - em > PRAZO_ILEGIVEL) store.setItem(chaveIlegivel(chave), '');
+    } catch {
+      // sem acesso ou sem espaço: fica para a próxima abertura
     }
   }
 
@@ -97,6 +118,7 @@ export function criarArmazem<T>(chave: string, montarDados: (raw: unknown) => T 
     const data = raw === null ? null : interpretar(raw);
     // Ilegível fica guardado antes de qualquer gravação, também quando a cópia do IndexedDB é que volta.
     if (raw !== null && !data) guardarIlegivel(store, raw);
+    else vencerIlegivel(store);
     const recuperado = espelho && (!data || espelhoMaisNovo(lerSeq(store), espelho)) ? interpretar(espelho.json) : null;
     if (espelho && recuperado) {
       contagem.set(store, espelho.seq); // a próxima gravação continua a contagem do espelho

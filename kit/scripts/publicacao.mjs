@@ -34,7 +34,10 @@ const site = `${teste ? 'http://127.0.0.1:8787' : 'https://github.com'}/${app.re
 const destino = teste ? `${teste}/${app.repo}/releases/download/${tag}/` : `${raiz}release/`;
 const item = (nome, bytes) => ({ url: `${site}${nome}`, tamanho: bytes.length, sha256: sha256(bytes) });
 
-const dados = ficha(app);
+// Validade assinada: uma publicação velha não pode ser servida de novo para sempre. Longa porque o app pode ficar
+// sem Release; passado o prazo, o hub para de oferecer o app até a próxima Release (Catalogo.kt).
+const VALIDADE = 2 * 365 * 24 * 3600 * 1000;
+const dados = { ...ficha(app), validoAte: Date.now() + VALIDADE };
 const { apk, modulo, publicacao } = arquivosDaRelease(app);
 if (!modulo) dados.apps = JSON.parse(readFileSync(`${raiz}apps.json`, 'utf8'));
 else {
