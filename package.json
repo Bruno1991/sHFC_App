@@ -1,7 +1,7 @@
 {
   "name": "ferramentas-de-campo",
   "private": true,
-  "version": "1.0.5",
+  "version": "1.0.6",
   "description": "Ferramentas de Campo: hub offline que mostra, instala e atualiza cada app pela Release dele",
   "type": "module",
   "scripts": {
