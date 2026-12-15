@@ -55,6 +55,9 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
 - No hub a origem é compartilhada: toda chave e todo banco levam o id do módulo (`ferramentas:<id>:...`). São comuns
   só o tema, o estilo, os resumos do histórico, a hora da última consulta e o banco do espelho (`ferramentas`, uma chave por
   módulo, que fica na versão 1 para sempre).
+- **A Folha empresta dados às outras** (`kit/web/turno.ts`, chave `ferramentas:turno`, só no hub): ela grava a equipe e as OSs
+  do turno (número, tipo, UTM, medições) num formato próprio do contrato; o Acionamento e o Trafo leem e preenchem no toque
+  em "Usar dados da Folha". Mudar o contrato: só acrescente campos (módulos de versões diferentes leem a mesma chave).
 - `pronto()` (em `iniciar.ts`) só depois de a tela abrir: é o que confirma a versão. Não antecipe.
 - O atalho na tela do celular depende do nome `<pacote>.MainActivity` (o `activity-alias` do manifesto): não mude.
 
