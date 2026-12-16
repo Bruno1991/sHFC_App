@@ -86,7 +86,8 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
 - **Uma fonte só**: o que dois apps fazem igual fica no kit, nunca copiado. Em especial: GPS (`kit-campo/gps`,
   `pegarPosicao`), datas e textos (`kit-campo/texto`: `hojeISO`, `dataBR`, `umaLinha`, `numeroOuSN`, `formatarTelefone`),
   campo obrigatório (`avisarFaltando` em `feedback.ts`; campo escondido por uma lista marca a lista,
-  `substituirQuandoEscondido` em `dom.ts`), escolha de várias (`BTN_CHOICE_VARIAS`) e o voltar.
+  `substituirQuandoEscondido` em `dom.ts`), lista com "Outro (digitar)" que abre o campo (`listaComOutro` em
+  `lista-outro.ts`: ocorrência, bitola, eletricistas), escolha de várias (`BTN_CHOICE_VARIAS`) e o voltar.
 - **Voltar com formulário em uso** (`perguntarSaida` em `voltar.ts`): Descartar, Salvar para continuar depois e Continuar
   editando. Sair do app usa `sair()` da ponte (hub 1.0.8) quando existe; no hub antigo, `history.go`.
 - **Fotos** (`imagem.ts`, `fotos.ts`, `painel-fotos.ts`): reduzidas a 1600 px com `createImageBitmap` (girando pelo
