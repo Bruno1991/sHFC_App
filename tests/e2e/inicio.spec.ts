@@ -118,7 +118,9 @@ test('Histórico da tela inicial: mostra o que foi finalizado e abre o históric
   await page.goto('/m/trafo/index.html');
   await page.locator('#trafo-ia').fill('40');
   await page.locator('#btn-finalizar').click();
-  await page.goto('/inicio/index.html');
+  await expect(page.locator('#trafo-ia')).toHaveValue('');
+  // Com o formulário vazio, o app tira a entrada extra do histórico (prenderVoltar): a navegação pode cair no meio.
+  await expect(() => page.goto('/inicio/index.html')).toPass();
   await page.locator('#historico-toggle').click();
   const item = page.locator('[data-historico="trafo"]');
   await expect(item).toContainText('1 no histórico · 1 sem baixar o PDF');
