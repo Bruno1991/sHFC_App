@@ -112,6 +112,20 @@
     overflow: hidden;
     background: color-mix(in oklab, var(--fg) 12%, var(--card));
   }
+  /* Foto escolhida que ainda está sendo preparada: o lugar dela já aparece na grade. */
+  .thumb-preparando {
+    animation: thumb-pulsa 1.2s ease-in-out infinite;
+  }
+  @keyframes thumb-pulsa {
+    50% {
+      opacity: 0.45;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .thumb-preparando {
+      animation: none;
+    }
+  }
   .thumb img {
     width: 100%;
     height: 100%;
@@ -573,7 +587,7 @@
 [data-estilo='xp'] .janela-titulo h3 {
   color: #ffffff;
   font-weight: 700;
-  font-size: 0.875rem;
+  font-size: 13px; /* o título do Craft Panel (style.css) */
   text-shadow: var(--xp-titulo-sombra);
 }
 [data-estilo='xp'] .janela-rodape {
@@ -608,13 +622,6 @@
   background: var(--xp-btn-ativo);
   color: #000000;
   box-shadow: inset 1px 2px 1px #d1ccc1, inset 0 -1px 1px #ffffff;
-}
-/* Escolha marcada (SIM/NÃO, Comercial/Ocorrência, Solo/Dupla): a cor de seleção, visível no sol. */
-[data-estilo='xp'] .escolha[aria-pressed='true'] {
-  background: var(--xp-sel);
-  color: #ffffff;
-  font-weight: 700;
-  box-shadow: none;
 }
 [data-estilo='xp'] .btn-ghost {
   border: 1px solid transparent;
@@ -652,9 +659,6 @@
   filter: brightness(0.8);
   box-shadow: inset 1px 1px 1px rgb(0 0 0 / 0.8);
 }
-[data-estilo='xp'] .barra-app .btn-moldura:active:not(:disabled) {
-  background: linear-gradient(to bottom right, #467ef5, #0760f3);
-}
 /* Foco pelo teclado: o retângulo pontilhado em volta do controle. */
 [data-estilo='xp'] :is(.btn, .escolha, .opcao, .field, a, button):focus-visible {
   outline: 1px dotted #000000;
@@ -663,8 +667,94 @@
 [data-estilo='xp'] :is(.barra-app .btn, .btn-fechar):focus-visible {
   outline-color: #ffffff;
 }
-[data-estilo='xp'] :is(.btn-moldura, .escolha:not([aria-pressed='true'])):focus-visible:not(:active, .barra-app *) {
+[data-estilo='xp'] .btn-moldura:focus-visible:not(:active, .barra-app *) {
   box-shadow: var(--xp-foco), var(--xp-btn-anel);
+}
+/*
+ * Escolhas (BTN_CHOICE) como os controles do XP (s_Craft_Panel/xp.css, classic-stylesheets): a escolha única é o
+ * botão de opção (bolinha, ponto verde) e a múltipla (BTN_CHOICE_VARIAS) a caixa de marcar (visto verde). O botão
+ * inteiro continua sendo a área de toque; sem face de botão nem cor de seleção, como no sistema.
+ */
+:root {
+  --xp-caixa: radial-gradient(circle at 0 0, #dcdcd7 0, #ffffff 75%);
+  --xp-caixa-ativa: radial-gradient(circle at 0 0, #b0b0a7 0, #f1efdf 75%);
+  --xp-ponto: radial-gradient(circle at 4.5px 4.5px, #55d551 0, #139210 3px, transparent 3.1px);
+  --xp-visto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2321a121' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 3px 3px / 7px 7px no-repeat;
+  --xp-visto-ativo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231d8c1b' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 3px 3px / 7px 7px no-repeat;
+  --xp-visto-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23cac8bb' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 3px 3px / 7px 7px no-repeat;
+}
+[data-estilo='xp'] .escolha,
+[data-estilo='xp'] .escolha:is(:hover, :active):not(:disabled) {
+  justify-content: flex-start;
+  gap: 6px;
+  padding-inline: 6px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 0;
+  color: #000000;
+  font-weight: 400;
+  text-align: left;
+  box-shadow: none;
+}
+[data-estilo='xp'] .escolha::before {
+  content: '';
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 13px;
+  height: 13px;
+  border: 1px solid #1c5180;
+  border-radius: 50%;
+  background: var(--xp-caixa);
+}
+[data-estilo='xp'] .escolha-varias::before {
+  border-radius: 0;
+}
+[data-estilo='xp'] .escolha[aria-pressed='true']::before {
+  background: var(--xp-ponto), var(--xp-caixa);
+}
+[data-estilo='xp'] .escolha-varias[aria-pressed='true']::before {
+  background: var(--xp-visto), var(--xp-caixa);
+}
+@media (hover: hover) {
+  [data-estilo='xp'] .escolha:hover:not(:disabled)::before {
+    box-shadow: inset 1px 1px 1px #fff0cf, inset 0 0 0 2px #f8b636;
+  }
+}
+[data-estilo='xp'] .escolha:active:not(:disabled)::before {
+  background: var(--xp-caixa-ativa);
+  box-shadow: none;
+}
+[data-estilo='xp'] .escolha[aria-pressed='true']:active:not(:disabled)::before {
+  background: var(--xp-ponto), var(--xp-caixa-ativa);
+}
+[data-estilo='xp'] .escolha-varias[aria-pressed='true']:active:not(:disabled)::before {
+  background: var(--xp-visto-ativo), var(--xp-caixa-ativa);
+}
+[data-estilo='xp'] .escolha:disabled {
+  background: transparent;
+  border-color: transparent;
+  color: #8c8a7c;
+}
+[data-estilo='xp'] .escolha:disabled::before {
+  background: #ffffff;
+  border-color: #cac8bb;
+}
+[data-estilo='xp'] .escolha[aria-pressed='true']:disabled::before {
+  background: radial-gradient(circle at 4.5px 4.5px, #cac8bb 0 3px, transparent 3.1px), #ffffff;
+}
+[data-estilo='xp'] .escolha-varias[aria-pressed='true']:disabled::before {
+  background: var(--xp-visto-off), #ffffff;
+}
+/* O ícone de marcado/desmarcado do app (classe `icone-marcado`) daria duas caixas: a do XP já diz. */
+[data-estilo='xp'] .escolha .icone-marcado {
+  display: none;
+}
+/* No celular, como no Craft Panel (style.css, max-width 760px): os controles clássicos crescem 1,5 vez. */
+@media (max-width: 760px) {
+  [data-estilo='xp'] .escolha::before,
+  [data-estilo='xp'] .marcar {
+    zoom: 1.5;
+  }
 }
 /* Lista de temas: item escolhido na cor de seleção. */
 [data-estilo='xp'] .opcao {
@@ -732,6 +822,25 @@
     background: linear-gradient(to bottom, #dae9ff, #cce1ff);
     box-shadow: inset 0 0 0 1px #ffffff, inset 0 0 0 2px #acceff, inset 0 3px #e0edff;
   }
+  [data-estilo='xp']::-webkit-scrollbar-thumb:active,
+  [data-estilo='xp'] ::-webkit-scrollbar-thumb:active {
+    background: linear-gradient(to bottom, #a8bef6, #92b2f6);
+    box-shadow: inset 0 0 0 1px #ffffff, inset 0 0 0 2px #839bd4, inset 3px 3px #9fb4ec;
+  }
+  [data-estilo='xp']::-webkit-scrollbar-corner,
+  [data-estilo='xp'] ::-webkit-scrollbar-corner {
+    background: #ece9d8;
+  }
+}
+/* Campo desabilitado e texto selecionado, como no XP. */
+[data-estilo='xp'] .field:disabled {
+  background: #ece9d8;
+  border-color: #c9c7ba;
+  color: #aca899;
+}
+[data-estilo='xp'] ::selection {
+  background: #316ac5;
+  color: #ffffff;
 }
 [data-estilo='xp'].amostra {
   background: var(--xp-fundo);
@@ -1052,9 +1161,13 @@
   font-weight: 400;
 }
 /* XP: visto clássico (máscara de 7/13 da caixa) e, no foco, o retângulo pontilhado em volta do texto. */
+[data-estilo='xp'] .marcar {
+  width: 13px;
+  height: 13px;
+}
 [data-estilo='xp'] .marcar::after {
-  width: 11px;
-  height: 11px;
+  width: 7px;
+  height: 7px;
   -webkit-mask-image: var(--visto-classico);
   mask-image: var(--visto-classico);
 }
@@ -1070,17 +1183,34 @@
   border: 1px solid #1c5180;
   background: radial-gradient(circle at 0 0, #dcdcd7 0, #ffffff 75%);
 }
+[data-estilo='xp'] .marcar:checked {
+  border-color: #1c5180;
+  background: var(--xp-caixa);
+}
 @media (hover: hover) {
-  [data-estilo='xp'] .marcar:hover {
-    box-shadow: inset 1px 1px 1px #fff0cf, inset 0 0 0 3px #f8b636;
+  [data-estilo='xp'] .marcar:not(:disabled):hover {
+    box-shadow: inset 1px 1px 1px #fff0cf, inset 0 0 0 2px #f8b636;
   }
 }
-[data-estilo='xp'] .marcar:active {
-  background: radial-gradient(circle at 0 0, #b0b0a7 0, #f1efdf 75%);
+[data-estilo='xp'] .marcar:not(:disabled):active {
+  background: var(--xp-caixa-ativa);
   box-shadow: none;
 }
 [data-estilo='xp'] .marcar::after {
   background: #21a121;
+}
+[data-estilo='xp'] .marcar:not(:disabled):active:checked::after {
+  background: #1d8c1b;
+}
+[data-estilo='xp'] .marcar:disabled {
+  background: #ffffff;
+  border-color: #cac8bb;
+}
+[data-estilo='xp'] .marcar:disabled::after {
+  background: #cac8bb;
+}
+[data-estilo='xp'] .marcar:disabled + .caixa-texto {
+  color: #8c8a7c;
 }
 /* Windows 10: borda de 2 px (BaseMedium); marcado = cor de destaque com visto branco; foco em volta do controle. */
 [data-estilo='win10'] .marcar {

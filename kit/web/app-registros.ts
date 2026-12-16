@@ -6,14 +6,14 @@ import { confirmModal, EVENTO_JANELA, isModalOpen, showToast } from './feedback'
 import { copiarFotos, GRUPO_ATUAL, limparFotos, listarFotos, manterSoGrupos, moverFotos } from './fotos';
 import { criarHistorico } from './historico';
 import { novoId } from './id';
-import { jpegParaPdf } from './imagem';
+import { emParalelo, jpegParaPdf } from './imagem';
 import { painelFotos, type PainelFotos } from './painel-fotos';
 import type { FotoPdf } from './pdf-base';
 import { criarPersistencia } from './persistir';
 import { type criarRegistros, type Estado, type Formulario, idsGravados, reabrirDados, type Registro, removerRegistro, saiAoFinalizar } from './registros';
 import { gravarResumo } from './resumo';
 import { dataHoraBR } from './texto';
-import { prenderVoltar } from './voltar';
+import { perguntarSaida, prenderVoltar } from './voltar';
 
 /** O que o controlador entrega à tela do formulário. A tela guarda o próprio estado e avisa cada alteração. */
 export interface TelaProps<D> {
@@ -102,7 +102,10 @@ export function startRegistros<D>(p: Props<D>): void {
     tela = new AbortController();
     const { signal } = tela;
     byId('badge-status').textContent = data.reaberta ? `Corrigindo: ${textos.identificacao(data.reaberta.dados)}` : `Novo ${textos.nome}`;
-    fotos = painelFotos(signal, (n) => (fotosNoFormulario = n));
+    fotos = painelFotos(signal, (n) => {
+      fotosNoFormulario = n;
+      voltarDoApp.sincronizar();
+    });
     p.root.replaceChildren(
       ...avisoDeCorrecao(),
       p.tela({
@@ -113,11 +116,13 @@ export function startRegistros<D>(p: Props<D>): void {
           if (signal.aborted) return; // já finalizado ou limpo, só falta redesenhar: a tecla não traz o antigo de volta
           data.rascunho = d;
           persist(true);
+          voltarDoApp.sincronizar(); // a primeira tecla passa a segurar o voltar
         },
         onLimpar: limpar,
         onFinalizar: finalizar,
       }),
     );
+    voltarDoApp.sincronizar(); // finalizado ou limpo: o voltar sai de novo sem perguntar
   }
 
   function avisoDeCorrecao(): HTMLElement[] {
@@ -149,7 +154,8 @@ export function startRegistros<D>(p: Props<D>): void {
     confirmModal(t.titulo, t.texto, { label: t.ok, variant: 'danger' }, () => void exclusivo(() => limparAgora(!!reaberta)), t.cancelar);
   }
 
-  async function limparAgora(correcao: boolean): Promise<void> {
+  /** `sair`: descartar na janela de saída; limpa e sai sem redesenhar a tela que vai embora. */
+  async function limparAgora(correcao: boolean, sair = false): Promise<void> {
     tela.abort(); // foto sendo anexada agora não entra no formulário limpo
     try {
       await limparFotos(GRUPO_ATUAL);
@@ -158,7 +164,11 @@ export function startRegistros<D>(p: Props<D>): void {
       showToast('Não foi possível apagar as fotos no aparelho. Tente de novo.', 'error');
       return;
     }
-    update(registros.limparDados);
+    update(registros.limparDados, !sair);
+    if (sair) {
+      voltarDoApp.sair();
+      return;
+    }
     aoTopo();
     if (correcao) showToast(`Correção descartada: o ${textos.nome} voltou ao histórico.`, 'info');
   }
@@ -252,18 +262,32 @@ export function startRegistros<D>(p: Props<D>): void {
 
   async function montarPdf(r: Registro<D>): Promise<Arquivo> {
     const [mod, salvas] = await Promise.all([p.carregarPdf(), listarFotos(r.id)]);
-    const fotos: FotoPdf[] = [];
-    // Uma de cada vez: cada foto aberta ocupa ~8 MB de imagem decodificada.
-    for (const f of salvas) {
-      const foto = await jpegParaPdf(f.blob);
-      if (foto) fotos.push(foto);
-    }
+    // Duas por vez: foto antiga (sem o tamanho guardado) é aberta, e cada uma aberta ocupa ~8 MB.
+    const fotos = (await Promise.all(emParalelo(salvas, 2, (f) => jpegParaPdf(f.blob, f)))).filter((f): f is FotoPdf => f !== null);
     const pdf = mod.montar(r, fotos);
     memo = { r, pdf };
     return pdf;
   }
 
-  prenderVoltar();
+  /**
+   * Voltar com o formulário em uso (ou uma correção aberta): a janela de saída do kit. "Salvar para continuar depois"
+   * sai com o rascunho e as fotos gravados (voltam ao abrir); "Descartar" limpa como o "Limpar" e sai.
+   */
+  function voltar(): void {
+    const reaberta = data.reaberta;
+    perguntarSaida(
+      reaberta
+        ? {
+            titulo: 'Correção em andamento',
+            texto: `A correção do ${textos.nome} (${textos.identificacao(reaberta.dados)}) ainda não foi finalizada.`,
+            descartar: 'Descartar correção',
+          }
+        : { titulo: `${Nome} em andamento`, texto: `O ${textos.nome} ainda não foi finalizado.` },
+      // O rascunho já está gravado (a cada tecla): salvar é só sair.
+      { aoSalvar: () => voltarDoApp.sair(), aoDescartar: () => void exclusivo(() => limparAgora(!!reaberta, true)) },
+    );
+  }
+  const voltarDoApp = prenderVoltar(formularioAberto, voltar);
   render();
   resumir();
 

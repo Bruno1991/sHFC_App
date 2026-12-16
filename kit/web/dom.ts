@@ -85,7 +85,22 @@ export function byId<T extends HTMLElement = HTMLElement>(id: string): T {
  * Campo que falta preencher: fica com a borda vermelha (`.faltando`, styles.css) até a pessoa mexer nele (digitar,
  * escolher ou tocar). Serve para campo (`.field`) e para o cartão de uma pergunta (`.card`).
  */
+/** Quem aparece no lugar de um campo escondido (a lista com "Outro (digitar)" no lugar do campo de texto). */
+const substitutos = new WeakMap<Element, Element>();
+
+/** Enquanto `campo` estiver escondido, marcar que ele falta (e rolar até ele) vale para `noLugar`. */
+export function substituirQuandoEscondido(campo: Element, noLugar: Element): void {
+  substitutos.set(campo, noLugar);
+}
+
+/** O elemento que a pessoa vê por `el`: ele mesmo, ou o substituto enquanto `el` estiver escondido. */
+export function visivel(el: Element): Element {
+  const escondido = el.classList.contains('hidden') || (el as HTMLElement).hidden;
+  return (escondido && substitutos.get(el)) || el;
+}
+
 export function marcarFaltando(el: Element | null | undefined): void {
+  if (el) el = visivel(el); // escondido: quem fica vermelho é o que está no lugar dele
   if (!el || el.classList.contains('faltando')) return;
   el.classList.add('faltando');
   if (!el.matches('.card')) el.setAttribute('aria-invalid', 'true');
@@ -184,6 +199,9 @@ export const ESCOLHA_NAO = 'border-fg bg-fg text-app shadow-lg';
 
 /** Escolha entre opções (SIM/NÃO, Solo/Dupla): cor de fundo e borda vêm de quem usa, conforme o estado. */
 export const BTN_CHOICE = 'escolha flex items-center justify-center gap-2 rounded-xl border-2 font-extrabold transition-all';
+
+/** Escolha em que vários ficam marcados (tipos de caso, checklists): no tema XP vira caixa de marcar, não bolinha. */
+export const BTN_CHOICE_VARIAS = `${BTN_CHOICE} escolha-varias`;
 
 /** Marca ou desmarca um botão BTN_CHOICE (Solo/Dupla, SIM/NÃO); `marcada`: as cores dele marcado, se não as comuns. */
 export function marcarEscolha(b: HTMLElement, on: boolean, marcada = ESCOLHA_ON): void {

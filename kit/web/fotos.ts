@@ -16,6 +16,11 @@ import { novoId } from './id';
 export interface Foto {
   id: string;
   blob: Blob;
+  /** Miniatura da grade (desde o kit 1.0.11; as antigas usam a própria foto). Campos novos são opcionais: o módulo
+   * anterior continua lendo o banco (o hub pode voltar a ele). */
+  miniatura?: Blob;
+  largura?: number;
+  altura?: number;
 }
 
 /** Grupo das fotos do formulário aberto. */
@@ -87,13 +92,20 @@ export async function importarFotos(fotos: readonly FotoGravada[]): Promise<void
 
 /** As fotos do grupo, na ordem em que foram anexadas. */
 export async function listarFotos(grupo = GRUPO_ATUAL): Promise<Foto[]> {
-  return (await doGrupo(grupo)).sort((a, b) => a.ordem - b.ordem).map(({ id, blob }) => ({ id, blob }));
+  return (await doGrupo(grupo)).sort((a, b) => a.ordem - b.ordem).map(({ grupo: _g, ordem: _o, ...foto }) => foto);
+}
+
+type FotoNova = Omit<Foto, 'id'>;
+
+/** Grava fotos numa transação só (uma escrita no disco para todas), na ordem dada. */
+export async function guardarFotos(novas: readonly FotoNova[], grupo = GRUPO_ATUAL): Promise<Foto[]> {
+  const registros: FotoGravada[] = novas.map((f) => ({ ...f, id: novoId(), grupo, ordem: proximaOrdem() }));
+  await gravar(registros);
+  return registros.map(({ grupo: _g, ordem: _o, ...foto }) => foto);
 }
 
 export async function guardarFoto(blob: Blob, grupo = GRUPO_ATUAL): Promise<Foto> {
-  const registro: FotoGravada = { id: novoId(), blob, grupo, ordem: proximaOrdem() };
-  await gravar([registro]);
-  return { id: registro.id, blob };
+  return (await guardarFotos([{ blob }], grupo))[0]!;
 }
 
 export async function removerFoto(id: string): Promise<void> {

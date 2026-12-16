@@ -1,4 +1,4 @@
-import { h, marcarFaltando } from './dom';
+import { h, substituirQuandoEscondido } from './dom';
 import { enderecoDa, ocorrencias, type OSDoTurno, rotuloOcorrencia, semUtm, type TurnoCompartilhado } from './turno';
 
 type Campo = HTMLInputElement | HTMLTextAreaElement;
@@ -24,8 +24,8 @@ const OUTRO = 'outro';
  * e "Outro (digitar)" no fim. O campo do número só aparece com "Outro" ou com uma OS sem número (S/N), que precisa dele.
  * Escolher uma ocorrência escreve o número e a UTM no endereço (`enderecoDa`); a S/N traz só a UTM (o número digitado à
  * mão fica; vazio, ganha o foco). Sair de uma ocorrência tira a UTM dela e o número que veio dela. Digitar o número de uma
- * da lista (ao sair do campo) escolhe essa ocorrência. Campo do número escondido e marcado como faltando: a lista fica
- * vermelha no lugar dele.
+ * da lista (ao sair do campo) escolhe essa ocorrência. Campo do número escondido e faltando: a lista fica vermelha no lugar
+ * dele (`substituirQuandoEscondido`).
  */
 export function campoOcorrencia(titulo: string, campos: { numero: Campo; endereco: Campo }, turno: TurnoCompartilhado | null): HTMLElement {
   const oss = ocorrencias(turno);
@@ -77,10 +77,8 @@ export function campoOcorrencia(titulo: string, campos: { numero: Campo; enderec
     lista.value = String(i);
     escolher();
   });
-  // Validação do app marca o número; escondido, quem fica vermelha é a lista.
-  new MutationObserver(() => {
-    if (numero.classList.contains('faltando') && numero.classList.contains('hidden')) marcarFaltando(lista);
-  }).observe(numero, { attributes: true, attributeFilter: ['class'] });
+  // Validação do app marca o número; escondido, quem fica vermelha (e para onde a tela rola) é a lista.
+  substituirQuandoEscondido(numero, lista);
 
   // Ao abrir: o número de uma da lista escolhe ela; outro número com a UTM de uma S/N no endereço, a S/N; senão "Outro".
   const i = posicao(numero.value);

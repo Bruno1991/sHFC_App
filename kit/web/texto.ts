@@ -18,3 +18,32 @@ export function dataArquivo(iso: string): string {
 export function plural(n: number, um: string, varios: string): string {
   return `${n} ${n === 1 ? um : varios}`;
 }
+
+/** Data local de hoje em AAAA-MM-DD (o valor que o <input type="date"> espera), no fuso do aparelho. */
+export function hojeISO(agora: Date = new Date()): string {
+  return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
+}
+
+/** AAAA-MM-DD → DD/MM/AAAA, sem passar por Date (evita erro de fuso); outro formato fica como está. */
+export function dataBR(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso;
+}
+
+/** Quebras de linha e espaços repetidos viram um espaço. */
+export function umaLinha(texto: string): string {
+  return texto.replace(/\s+/g, ' ').trim();
+}
+
+/** Número de OS ou ocorrência para mostrar: o digitado, ou "S/N" (vazio ou só espaços). */
+export function numeroOuSN(numero: string): string {
+  return numero.trim() || 'S/N';
+}
+
+/** "(69) 9 9999-9999" com 11 dígitos, "(69) 9999-9999" com 10; outro tamanho fica como foi digitado. */
+export function formatarTelefone(t: string): string {
+  const d = t.replace(/\D/g, '');
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d[2]} ${d.slice(3, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return t.trim();
+}

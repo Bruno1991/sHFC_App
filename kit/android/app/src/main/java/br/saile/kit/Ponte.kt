@@ -62,6 +62,12 @@ class Ponte(private val activity: Activity, private val updater: Updater, privat
         start(Intent.createChooser(send, "Compartilhar"))
     }
 
+    /** Fecha o app (APK separado: "Salvar para continuar depois" na janela de saída). Desde o kit 1.0.11. */
+    @JavascriptInterface
+    fun sair() {
+        activity.runOnUiThread { activity.finish() }
+    }
+
     /**
      * Envia as fotos (array JSON de base64 de JPEG) com o texto: direto para o WhatsApp, se só um estiver instalado,
      * ou pela lista de apps do Android. O WhatsApp abre na escolha do contato ou grupo.

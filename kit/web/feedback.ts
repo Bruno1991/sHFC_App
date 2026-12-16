@@ -1,5 +1,5 @@
 import { X } from 'lucide';
-import { btn, byId, h, icon, type TomAcao } from './dom';
+import { btn, byId, h, icon, marcarFaltando, type TomAcao, visivel } from './dom';
 
 type ToastType = 'info' | 'success' | 'warning' | 'error';
 
@@ -88,4 +88,16 @@ export function confirmModal(title: string, body: Node | string, confirm: Omit<M
   ]);
   // Ação perigosa (excluir, encerrar com pendência): um Enter por engano cancela em vez de confirmar.
   if (confirm.variant !== 'primary') byId('modal').querySelector<HTMLButtonElement>('[role="dialog"] button.btn-neutral')?.focus();
+}
+
+/**
+ * Campos obrigatórios que faltam: marca todos (`marcarFaltando`), rola até o primeiro e avisa. Igual em todos os apps;
+ * campo escondido vale pelo substituto (`substituirQuandoEscondido`). Devolve se estava tudo certo.
+ */
+export function avisarFaltando(campos: readonly Element[], aviso: string): boolean {
+  if (!campos.length) return true;
+  for (const c of campos) marcarFaltando(c);
+  visivel(campos[0]!).scrollIntoView({ behavior: 'smooth', block: 'center' });
+  showToast(aviso, 'warning');
+  return false;
 }

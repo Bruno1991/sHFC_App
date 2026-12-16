@@ -1,12 +1,14 @@
 import { Camera, Images, type IconNode } from 'lucide';
 import { btn, h, icon, secao } from './dom';
 import { showToast } from './feedback';
-import { type Foto, GRUPO_ATUAL, guardarFoto, listarFotos, removerFoto } from './fotos';
-import { reduzirImagem } from './imagem';
+import { type Foto, GRUPO_ATUAL, guardarFotos, listarFotos, removerFoto } from './fotos';
+import { emParalelo, reduzirImagem } from './imagem';
 import { androidBridge, base64ParaBlob, FOTO_PENDENTE_EVENT } from './platform';
 
 /** Fotos por registro: o WhatsApp não aceita mais que isso de uma vez (RegrasEnvio.kt confere a mesma regra). */
 const MAX_FOTOS = 30;
+/** Fotos reduzidas ao mesmo tempo: mais que isso não acelera e falta memória no celular. */
+const AO_MESMO_TEMPO = 2;
 
 export interface PainelFotos {
   /** Cartão "Fotos" para a tela pôr onde quiser. */
@@ -17,7 +19,9 @@ export interface PainelFotos {
   prontas: () => Promise<void>;
 }
 
-interface FotoNaTela extends Foto {
+/** Na grade fica só o endereço da miniatura: a foto inteira (o JPEG de 1600 px) segue no banco, não na memória. */
+interface FotoNaTela {
+  id: string;
   url: string;
 }
 
@@ -27,24 +31,29 @@ export function painelFotos(signal: AbortSignal, onFotos: (n: number) => void): 
   const miniaturas = h('div', { class: 'thumbs', id: 'thumbs' });
   const info = h('p', { class: 'text-xs text-muted', id: 'fotoInfo', 'aria-live': 'polite' });
 
-  const naTela = (f: Foto): FotoNaTela => ({ ...f, url: URL.createObjectURL(f.blob) });
+  // A grade usa a miniatura (poucos KB); foto antiga, sem miniatura, usa a própria foto.
+  const naTela = (f: Foto): FotoNaTela => ({ id: f.id, url: URL.createObjectURL(f.miniatura ?? f.blob) });
 
   const miniatura = (f: FotoNaTela, i: number) =>
     h(
       'div',
       { class: 'thumb' },
-      h('img', { src: f.url, alt: `Foto ${i + 1}` }),
+      h('img', { src: f.url, alt: `Foto ${i + 1}`, decoding: 'async' }),
       h('button', { type: 'button', class: 'remover-foto', 'aria-label': `Remover foto ${i + 1}`, onClick: () => void remover(f) }, h('span', { 'aria-hidden': 'true' }, '✕')),
     );
 
+  let preparando = { feitas: 0, total: 0 };
   function contar(): void {
-    info.textContent = fotos.length ? `${fotos.length} foto(s) anexada(s).` : 'Nenhuma foto anexada.';
+    const { feitas, total } = preparando;
+    info.textContent =
+      total > 0 ? `Preparando fotos: ${feitas} de ${total}…` : fotos.length ? `${fotos.length} foto(s) anexada(s).` : 'Nenhuma foto anexada.';
     onFotos(fotos.length);
   }
 
   /** Redesenha a grade inteira (ao abrir e ao remover, que renumera); anexar só acrescenta a miniatura nova. */
   function desenhar(): void {
-    miniaturas.replaceChildren(...fotos.map(miniatura));
+    // Os lugares das fotos ainda sendo preparadas continuam no fim da grade.
+    miniaturas.replaceChildren(...fotos.map(miniatura), ...miniaturas.querySelectorAll('.thumb-preparando'));
     contar();
   }
 
@@ -60,31 +69,51 @@ export function painelFotos(signal: AbortSignal, onFotos: (n: number) => void): 
       .finally(() => pendentes--);
   }
 
+  /**
+   * Reduz as fotos da seleção duas por vez e grava cada uma, na ordem da seleção, assim que fica pronta (enquanto as
+   * próximas são reduzidas); antes, um lugar na grade marca que ela está a caminho.
+   */
   async function guardar(arquivos: Blob[]): Promise<void> {
-    for (const arquivo of arquivos) {
-      if (signal.aborted) return;
-      if (!arquivo.type.startsWith('image/')) continue;
-      if (fotos.length >= MAX_FOTOS) {
-        showToast(`No máximo ${MAX_FOTOS} fotos.`, 'warning');
-        break;
+    let imagens = arquivos.filter((a) => a.type.startsWith('image/'));
+    const vagas = Math.max(0, MAX_FOTOS - fotos.length);
+    if (imagens.length > vagas) {
+      showToast(`No máximo ${MAX_FOTOS} fotos.`, 'warning');
+      imagens = imagens.slice(0, vagas);
+    }
+    if (!imagens.length || signal.aborted) return;
+    const lugares = imagens.map(() => h('div', { class: 'thumb thumb-preparando', role: 'img', 'aria-label': 'Preparando foto' }));
+    miniaturas.append(...lugares);
+    preparando = { feitas: 0, total: imagens.length };
+    contar();
+    const reducoes = emParalelo(imagens, AO_MESMO_TEMPO, async (arquivo) => {
+      const r = await reduzirImagem(arquivo);
+      preparando.feitas++;
+      if (!signal.aborted) contar();
+      return r;
+    });
+    try {
+      for (const [i, reducao] of reducoes.entries()) {
+        const reduzida = await reducao;
+        if (signal.aborted) return; // "Limpar" no meio: o resto não entra
+        let foto: Foto;
+        try {
+          [foto] = (await guardarFotos([reduzida], GRUPO_ATUAL)) as [Foto];
+        } catch {
+          showToast('Não foi possível guardar a foto no aparelho. Libere espaço e tente de novo.', 'error');
+          return;
+        }
+        if (signal.aborted) {
+          await removerFoto(foto.id).catch(() => undefined);
+          return;
+        }
+        const nova = naTela(foto);
+        fotos.push(nova);
+        lugares[i]!.replaceWith(miniatura(nova, fotos.length - 1));
       }
-      const blob = await reduzirImagem(arquivo);
-      if (signal.aborted) return; // "Limpar" no meio: o resto não entra
-      let foto: Foto;
-      try {
-        foto = await guardarFoto(blob, GRUPO_ATUAL);
-      } catch {
-        showToast('Não foi possível guardar a foto no aparelho. Libere espaço e tente de novo.', 'error');
-        return;
-      }
-      if (signal.aborted) {
-        await removerFoto(foto.id).catch(() => undefined);
-        return;
-      }
-      const nova = naTela(foto);
-      fotos.push(nova);
-      miniaturas.append(miniatura(nova, fotos.length - 1));
-      contar();
+    } finally {
+      for (const l of lugares) l.remove(); // os que não viraram foto (já trocados, o remove não faz nada)
+      preparando = { feitas: 0, total: 0 };
+      if (!signal.aborted) contar();
     }
   }
 

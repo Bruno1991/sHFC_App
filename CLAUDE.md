@@ -83,6 +83,19 @@ versão, `pnpm build` e `pnpm exec kit publicacao --teste C:/dev/s_HFC_App/relea
   antigas) vale. App sem Release por 2 anos some das atualizações até a próxima Release.
 - O APK não faz backup na nuvem nem por adb (`allowBackup="false"`): são dados de campo. A cópia na troca de aparelho fica.
 - O atalho na tela do celular depende do nome `<pacote>.MainActivity` (o `activity-alias` do manifesto): não mude.
+- **Uma fonte só**: o que dois apps fazem igual fica no kit, nunca copiado. Em especial: GPS (`kit-campo/gps`,
+  `pegarPosicao`), datas e textos (`kit-campo/texto`: `hojeISO`, `dataBR`, `umaLinha`, `numeroOuSN`, `formatarTelefone`),
+  campo obrigatório (`avisarFaltando` em `feedback.ts`; campo escondido por uma lista marca a lista,
+  `substituirQuandoEscondido` em `dom.ts`), escolha de várias (`BTN_CHOICE_VARIAS`) e o voltar.
+- **Voltar com formulário em uso** (`perguntarSaida` em `voltar.ts`): Descartar, Salvar para continuar depois e Continuar
+  editando. Sair do app usa `sair()` da ponte (hub 1.0.8) quando existe; no hub antigo, `history.go`.
+- **Fotos** (`imagem.ts`, `fotos.ts`, `painel-fotos.ts`): reduzidas a 1600 px com `createImageBitmap` (girando pelo
+  EXIF), duas por vez, cada uma grava assim que fica pronta, com uma miniatura de 270 px e o tamanho (campos opcionais:
+  registro antigo sem eles continua valendo). A tela mostra a miniatura; o PDF usa o tamanho guardado.
+- **Tema XP**: segue à risca o `s_Craft_Panel` (`xp.css`): caixa de 13 px com borda #1c5180 e visto verde #21a121,
+  rádio com ponto verde e `zoom 1.5` até 760 px. Escolha única é rádio (`.escolha`), várias é caixa (`.escolha-varias`).
+- **Texto de exemplo nos campos** nunca traz dado real (UTM, nomes, números): vazio ou o formato (`HH:MM`,
+  `Só números`, `Cidade-UF`, `XX/XXXX`).
 
 ## App novo no hub
 
