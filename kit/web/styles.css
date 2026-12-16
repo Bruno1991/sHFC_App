@@ -678,10 +678,12 @@
 :root {
   --xp-caixa: radial-gradient(circle at 0 0, #dcdcd7 0, #ffffff 75%);
   --xp-caixa-ativa: radial-gradient(circle at 0 0, #b0b0a7 0, #f1efdf 75%);
-  --xp-ponto: radial-gradient(circle at 4.5px 4.5px, #55d551 0, #139210 3px, transparent 3.1px);
-  --xp-visto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2321a121' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 3px 3px / 7px 7px no-repeat;
-  --xp-visto-ativo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231d8c1b' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 3px 3px / 7px 7px no-repeat;
-  --xp-visto-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23cac8bb' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 3px 3px / 7px 7px no-repeat;
+  /* Como no xp.css: ponto de 5 px a 3 px da borda interna (degradê do canto), visto de 7 px a 2 px; a caixa tem 11 px por dentro. */
+  --xp-ponto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3CradialGradient id='g' cx='0' cy='0' r='7.07' gradientUnits='userSpaceOnUse'%3E%3Cstop offset='0' stop-color='%2355d551'/%3E%3Cstop offset='.75' stop-color='%23139210'/%3E%3C/radialGradient%3E%3Ccircle cx='2.5' cy='2.5' r='2.5' fill='url(%23g)'/%3E%3C/svg%3E") 3px 3px / 5px 5px no-repeat;
+  --xp-ponto-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5'%3E%3Ccircle cx='2.5' cy='2.5' r='2.5' fill='%23cac8bb'/%3E%3C/svg%3E") 3px 3px / 5px 5px no-repeat;
+  --xp-visto: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%2321a121' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 2px 2px / 7px 7px no-repeat;
+  --xp-visto-ativo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231d8c1b' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 2px 2px / 7px 7px no-repeat;
+  --xp-visto-off: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23cac8bb' d='M0 10l6 6 10-10V0L6 10 0 4z'/%3E%3C/svg%3E") 2px 2px / 7px 7px no-repeat;
 }
 [data-estilo='xp'] .escolha,
 [data-estilo='xp'] .escolha:is(:hover, :active):not(:disabled) {
@@ -740,7 +742,7 @@
   border-color: #cac8bb;
 }
 [data-estilo='xp'] .escolha[aria-pressed='true']:disabled::before {
-  background: radial-gradient(circle at 4.5px 4.5px, #cac8bb 0 3px, transparent 3.1px), #ffffff;
+  background: var(--xp-ponto-off), #ffffff;
 }
 [data-estilo='xp'] .escolha-varias[aria-pressed='true']:disabled::before {
   background: var(--xp-visto-off), #ffffff;
