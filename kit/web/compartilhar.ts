@@ -2,7 +2,7 @@ import { showToast } from './feedback';
 import { androidBridge } from './platform';
 
 /** Link do WhatsApp com o texto, sem contato: o WhatsApp abre na escolha da conversa. */
-export const linkWhatsApp = (texto: string): string => `https://wa.me/?text=${encodeURIComponent(texto)}`;
+const linkWhatsApp = (texto: string): string => `https://wa.me/?text=${encodeURIComponent(texto)}`;
 
 /**
  * Manda o texto para uma conversa. No APK vai pela lista de compartilhamento do Android (a WebView não tem

@@ -26,8 +26,6 @@ interface AndroidBridge {
   compartilharTexto?(texto: string): string;
   /** Fecha o app (APK separado, depois de "Salvar para continuar depois"). Só nas cascas do kit 1.0.11 em diante. */
   sair?(): void;
-  /** Fotos (JSON com a lista de JPEGs em base64) + texto para o WhatsApp. */
-  enviarFotos(texto: string, fotosJson: string): string;
   /** Foto da câmera que chegou depois de o Android reabrir o app: JPEG em base64, ou "". Entregue uma vez só. */
   fotoPendente(): string;
   /** Versões instaladas e disponíveis (JSON de `Estado`, update.ts). */

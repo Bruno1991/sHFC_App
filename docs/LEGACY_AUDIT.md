@@ -14,11 +14,11 @@ o que for comum sobe para o kit (regra "uma fonte só" do hub), item por item.
 Nada: nenhum `console.log`/`debug`, `TODO`/`FIXME` ou import sem uso (o `tsc` com `noUnusedLocals` e o lint passam nos 5).
 
 ## Lote 2 (Risco Baixo/Médio)
-- [ ] `s_HFC_App/kit/web/platform.ts:30` — `enviarFotos` no tipo da ponte, sem uso em TypeScript — remover só do tipo
+- [x] `s_HFC_App/kit/web/platform.ts:30` — `enviarFotos` no tipo da ponte, sem uso em TypeScript — remover só do tipo
   (o método fica em `Ponte.kt`: módulos antigos ainda podem chamá-lo). Evidência: 0 ocorrências no kit e nos 4 apps.
-- [ ] `s_HFC_App/kit/web/turno.ts:84` — `export` de `equipeAoAbrir`, usada só dentro do arquivo — tirar o `export`.
+- [x] `s_HFC_App/kit/web/turno.ts:84` — `export` de `equipeAoAbrir`, usada só dentro do arquivo — tirar o `export`.
   Evidência: 0 ocorrências fora de `turno.ts` (apps e testes).
-- [ ] `s_HFC_App/kit/web/compartilhar.ts:5` — `export` de `linkWhatsApp`, usada só dentro do arquivo — tirar o `export`.
+- [x] `s_HFC_App/kit/web/compartilhar.ts:5` — `export` de `linkWhatsApp`, usada só dentro do arquivo — tirar o `export`.
   Evidência: idem.
 
 ## Lote 3 (Risco Médio) — subir para o kit o que dois apps fazem igual

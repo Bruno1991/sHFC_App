@@ -81,7 +81,7 @@ export function lerTurno(store: KeyValueStore | null = doHub()): TurnoCompartilh
  * Equipe que um formulário recebe ao abrir: a do turno da Folha, se ele for novo e estiver vazio. Na correção de um
  * registro do histórico vale a equipe daquele dia, e o que já foi digitado fica.
  */
-export function equipeAoAbrir(turno: TurnoCompartilhado | null, novoEVazio: boolean): string | null {
+function equipeAoAbrir(turno: TurnoCompartilhado | null, novoEVazio: boolean): string | null {
   return novoEVazio && turno?.equipe ? turno.equipe : null;
 }
 
