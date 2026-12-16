@@ -24,8 +24,10 @@ Nada: nenhum `console.log`/`debug`, `TODO`/`FIXME` ou import sem uso (o `tsc` co
 ## Lote 3 (Risco Médio) — subir para o kit o que dois apps fazem igual
 - [x] Escolha com "Outro (digitar)": Apresentação (`tela.ts`), bitola do Acionamento e `kit/web/ocorrencia.ts` usam
   marcadores diferentes — um `escolhaComOutro` no kit. Feito: `listaComOutro` (`kit/web/lista-outro.ts`, kit 1.0.13).
-- [ ] Solo/Dupla, `caixaMarcar`, campo com rótulo, gravação adiada com `pagehide`, regra de maiúsculas — ver o backlog em
-  `docs/AUDIT_REPORT.md`.
+- [x] Solo/Dupla, `caixaMarcar`, campo com rótulo, gravação adiada com `pagehide`, regra de maiúsculas — ver o backlog em
+  `docs/AUDIT_REPORT.md`. Feito (kit 1.0.14): `soloDupla` (`dom.ts`, Folha e Apresentação), `maiusculas` (`texto.ts`,
+  PDFs do Acionamento e do Trafo, nomes da Apresentação), `campoRotulado` também no Acionamento. Sem duplicação de fato,
+  ficam: `caixaMarcar` (não existe mais nos apps) e a gravação adiada com `pagehide` (só a Folha tem).
 
 ## Lote 4 (Revisão Manual — decisão item a item)
 - [ ] `Ferracine_Prod/src/main.ts:30` — leitura do espelho antigo (até a 1.4.24) — manter até confirmar que nenhum celular

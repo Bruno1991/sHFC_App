@@ -35,6 +35,11 @@ export function umaLinha(texto: string): string {
   return texto.replace(/\s+/g, ' ').trim();
 }
 
+/** Em maiúsculas do português (Ç, acentos), sem espaços nas pontas; vazio vira `vazio` (no PDF, o travessão). */
+export function maiusculas(texto: string, vazio = ''): string {
+  return texto.trim().toLocaleUpperCase('pt-BR') || vazio;
+}
+
 /** Número de OS ou ocorrência para mostrar: o digitado, ou "S/N" (vazio ou só espaços). */
 export function numeroOuSN(numero: string): string {
   return numero.trim() || 'S/N';

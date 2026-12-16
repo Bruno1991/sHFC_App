@@ -210,6 +210,22 @@ export function marcarEscolha(b: HTMLElement, on: boolean, marcada = ESCOLHA_ON)
   for (const c of ESCOLHA_OFF.split(' ')) b.classList.toggle(c, !on);
 }
 
+/**
+ * Solo ou Dupla (a equipe da Folha e da Apresentação): os dois botões num grupo. `aoTocar` recebe se ficou em dupla;
+ * `marcar` pinta sem avisar (ao abrir e quando a tela muda o modo sozinha).
+ */
+export function soloDupla(aoTocar: (dupla: boolean) => void): { grupo: HTMLElement; marcar(dupla: boolean): void } {
+  const botoes = (['Solo', 'Dupla'] as const).map((m) =>
+    h('button', { type: 'button', 'data-modo': m, class: `${BTN_CHOICE} flex-1 min-h-12 text-sm`, onClick: () => aoTocar(m === 'Dupla') }, m),
+  );
+  return {
+    grupo: h('div', { class: 'flex gap-3', role: 'group', 'aria-label': 'Solo ou dupla' }, botoes),
+    marcar: (dupla) => {
+      for (const b of botoes) marcarEscolha(b, (b.dataset.modo === 'Dupla') === dupla);
+    },
+  };
+}
+
 /** Item de uma lista de opções numa janela (ex.: a lista de temas): `aria-pressed` marca o escolhido (OPCAO_ON). */
 export const BTN_OPCAO = 'opcao flex items-center gap-3 rounded-xl border-2 transition-all';
 export const OPCAO_ON = 'border-brand bg-brand/10 text-fg';
